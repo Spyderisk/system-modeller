@@ -1530,9 +1530,9 @@ export function refreshAssetData(modelId, assetId) {
                     dispatch({type: instr.UPDATE_TWAS, payload: {updatedTwas: twa}});
                 });
             });
-        axiosInstance.get("/models/" + modelId + "/assets/" + assetId)
+        axiosInstance.get("/models/" + modelId + "/assets/" + assetId + "/misbehaviours")
             .then((response) => {
-                let misbehaviourSets = (response.data && response.data.misbehaviourSets) || {};
+                let misbehaviourSets = response.data || {};
                 Object.values(misbehaviourSets).forEach((misbehaviour) => {
                     dispatch({type: instr.UPDATE_MISBEHAVIOUR_IMPACT, payload: {misbehaviour: misbehaviour}});
                 });
