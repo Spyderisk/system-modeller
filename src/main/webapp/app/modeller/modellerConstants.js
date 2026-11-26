@@ -118,6 +118,9 @@ export const INTERACTION_ADD_RELATION = "INTERACTION_ADD_RELATION";
 export const GET_METADATA = "GET_METADATA";
 export const PUT_METADATA = "PUT_METADATA";
 
+// external asset binding status (status bar text per asset)
+export const SET_EXTERNAL_BINDING_STATUS = "SET_EXTERNAL_BINDING_STATUS";
+
 // authz
 export const UPDATE_AUTHZ = "UPDATE_AUTHZ";
 export const GET_AUTHZ = "GET_AUTHZ";

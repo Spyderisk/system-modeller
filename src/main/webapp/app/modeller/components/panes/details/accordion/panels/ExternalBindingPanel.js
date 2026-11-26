@@ -1,11 +1,15 @@
 import React from "react";
 import PropTypes from "prop-types";
-import axios from "axios";
+import {connect} from "react-redux";
 import {Button} from "react-bootstrap";
 import {
     retrieveMetaData,
-    updateMetaData,
-    refreshAssetData
+    bindExternalAsset,
+    unbindExternalAsset,
+    clearExternalBindingStatus,
+    externalBindingKey,
+    EXTERNAL_BINDING_META_KEY_SYSTEM as META_KEY_SYSTEM,
+    EXTERNAL_BINDING_META_KEY_ID as META_KEY_ID
 } from "../../../../../actions/ModellerActions";
 
 /*
@@ -25,60 +29,38 @@ import {
  * Applied impacts/TWAs are left as-is on Unlink.
  */
 
-const META_KEY_SYSTEM = "externalBinding.system";
-const META_KEY_ID = "externalBinding.id";
-
 class ExternalBindingPanel extends React.Component {
 
     constructor(props) {
         super(props);
         this.state = {
-            inputId: "",
-            busy: false,
-            message: null,   // {type: "info"|"error", text: string}
+            inputId: ""
         };
         this.onChangeInput = this.onChangeInput.bind(this);
         this.onClickLink = this.onClickLink.bind(this);
         this.onClickUnlink = this.onClickUnlink.bind(this);
         this.onClickRefresh = this.onClickRefresh.bind(this);
-        this.callAdaptorBind = this.callAdaptorBind.bind(this);
         this.getMetaData();
     }
 
+    /* Status line ({type, text, busy}) of this asset, kept in the store so that it follows the asset. */
+    getStatus() {
+        let asset = this.props.asset;
+        if (!asset) return null;
+        return this.props.statuses[externalBindingKey(this.props.modelId, asset.id)] || null;
+    }
+
     callAdaptorBind(externalId) {
-        let base = process.env.config.API_END_POINT;   // e.g. "/system-modeller"
-        let provider = this.props.capability.providerName;
-        // The FAITH adaptor serves the TrustGuard binding at /api/v1/faith/...
-        let url = `${base}/adaptor/api/v1/faith/models/${this.props.modelId}/bind`;
-        this.setState({busy: true, message: {type: "info", text: "Applying " + this.props.capability.providerLabel + " data…"}});
-        axios.post(url, {asset_id: this.props.asset.id, external_id: externalId})
-            .then((resp) => {
-                let applied = (resp.data && resp.data.applied) || {};
-                let nTwas = (applied.twas || []).length;
-                let nImp = (applied.impacts || []).length;
-                let nCtl = (applied.controls || []).length;
-                // Record the binding as generic asset metadata
-                let metaData = (this.props.asset.metaData || [])
-                    .filter((m) => m.key !== META_KEY_SYSTEM && m.key !== META_KEY_ID)
-                    .concat([
-                        {key: META_KEY_SYSTEM, value: provider},
-                        {key: META_KEY_ID, value: externalId},
-                    ]);
-                this.props.dispatch(updateMetaData(this.props.modelId, this.props.asset, metaData));
-                // Refresh the panels of affected TWAs/impacts/controls in place
-                this.props.dispatch(refreshAssetData(this.props.modelId, this.props.asset.id));
-                this.setState({busy: false, message: {type: "info",
-                    text: `Applied ${nTwas} TWAs, ${nImp} impacts and ${nCtl} controls.`}});
-            })
-            .catch((err) => {
-                let detail = (err.response && err.response.data && err.response.data.detail) || err.message;
-                this.setState({busy: false, message: {type: "error", text: "Failed: " + detail}});
-            });
+        let capability = this.props.capability;
+        this.props.dispatch(bindExternalAsset(this.props.modelId, this.props.asset.id, externalId,
+            capability.providerName, capability.providerLabel));
     }
 
     componentDidUpdate(prevProps) {
         if (this.props.asset && prevProps.asset && prevProps.asset.id !== this.props.asset.id) {
             this.setState({inputId: ""});
+            // Leaving an asset fades its status line (unless a request is still running)
+            this.props.dispatch(clearExternalBindingStatus(this.props.modelId, prevProps.asset.id));
             this.getMetaData();
         }
     }
@@ -112,12 +94,7 @@ class ExternalBindingPanel extends React.Component {
     }
 
     onClickUnlink() {
-        let metaData = (this.props.asset.metaData || [])
-            .filter((m) => m.key !== META_KEY_SYSTEM && m.key !== META_KEY_ID);
-        this.props.dispatch(updateMetaData(this.props.modelId, this.props.asset, metaData));
-
-        // NOTE: applied impacts/TWAs are not reverted
-        this.setState({message: {type: "info", text: "Unlinked."}});
+        this.props.dispatch(unbindExternalAsset(this.props.modelId, this.props.asset.id));
     }
 
     onClickRefresh() {
@@ -127,7 +104,7 @@ class ExternalBindingPanel extends React.Component {
         }
     }
 
-    renderUnbound(canEdit) {
+    renderUnbound(canEdit, busy) {
         let label = this.props.capability.providerLabel;
         return (
             <div>
@@ -140,7 +117,7 @@ class ExternalBindingPanel extends React.Component {
                                onChange={this.onChangeInput}
                                style={{flex: 1}}/>
                         <Button bsStyle="primary" bsSize="small"
-                                disabled={!this.state.inputId.trim() || this.state.busy}
+                                disabled={!this.state.inputId.trim() || busy}
                                 onClick={this.onClickLink}>
                             Link
                         </Button>
@@ -150,18 +127,18 @@ class ExternalBindingPanel extends React.Component {
         );
     }
 
-    renderBound(binding, canEdit) {
+    renderBound(binding, canEdit, busy) {
         let label = this.props.capability.providerLabel;
         return (
             <div>
                 <p>Linked to {label}: <b>{binding.id}</b></p>
                 {canEdit &&
                     <div style={{display: "flex", gap: "0.5em"}}>
-                        <Button bsStyle="default" bsSize="small" disabled={this.state.busy}
+                        <Button bsStyle="default" bsSize="small" disabled={busy}
                                 onClick={this.onClickRefresh}>
                             Refresh
                         </Button>
-                        <Button bsStyle="danger" bsSize="small" disabled={this.state.busy}
+                        <Button bsStyle="danger" bsSize="small" disabled={busy}
                                 onClick={this.onClickUnlink}>
                             Unlink
                         </Button>
@@ -174,14 +151,15 @@ class ExternalBindingPanel extends React.Component {
     render() {
         let canEdit = this.props.authz && this.props.authz.userEdit;
         let binding = this.getBinding();
-        let msg = this.state.message;
+        let msg = this.getStatus();
+        let busy = !!(msg && msg.busy);
         return (
             <div className="asset-controls detail-list">
                 <div className="container-fluid">
-                    {binding ? this.renderBound(binding, canEdit) : this.renderUnbound(canEdit)}
+                    {binding ? this.renderBound(binding, canEdit, busy) : this.renderUnbound(canEdit, busy)}
                     {msg &&
                         <p style={{marginTop: "0.5em", color: msg.type === "error" ? "#a94442" : "#31708f"}}>
-                            {this.state.busy && <i className="fa fa-cog fa-spin" style={{marginRight: "0.4em"}} />}
+                            {busy && <i className="fa fa-cog fa-spin" style={{marginRight: "0.4em"}} />}
                             {msg.text}
                         </p>
                     }
@@ -196,7 +174,16 @@ ExternalBindingPanel.propTypes = {
     asset: PropTypes.object,
     authz: PropTypes.object,
     capability: PropTypes.object,   // {providerName, providerLabel}
+    statuses: PropTypes.object,
     dispatch: PropTypes.func
 };
 
-export default ExternalBindingPanel;
+ExternalBindingPanel.defaultProps = {
+    statuses: {}
+};
+
+const mapStateToProps = (state) => ({
+    statuses: state.modeller.externalBindingStatus
+});
+
+export default connect(mapStateToProps)(ExternalBindingPanel);

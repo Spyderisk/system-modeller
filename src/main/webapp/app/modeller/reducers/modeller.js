@@ -35,6 +35,9 @@ const modelState = {
     },
     recommendationsJobId: null,
     recommendations: {},
+    // External binding status line per asset, keyed "<modelId>/<assetId>":
+    // {type: "info"|"error", text: string, busy: boolean}
+    externalBindingStatus: {},
     // Rayna: TODO - when the backend for groups is implemented, put this array in the model above.
     groups: [],
     grouping: {
@@ -527,6 +530,17 @@ export default function modeller(state = modelState, action) {
             }
         };
 
+    }
+
+    if (action.type === instr.SET_EXTERNAL_BINDING_STATUS) {
+        let {key, status} = action.payload;
+        let updated = {...state.externalBindingStatus};
+        if (status) {
+            updated[key] = status;
+        } else {
+            delete updated[key];
+        }
+        return {...state, externalBindingStatus: updated};
     }
 
     if (action.type === instr.PUT_ASSET_LOC) {

@@ -1,6 +1,7 @@
 import * as instr from "../modellerConstants";
 import * as Constants from "../../common/constants.js";
 import {polyfill} from "es6-promise";
+import axios from "axios";
 import {axiosInstance} from "../../common/rest/rest";
 import {addAsset, addRelation} from "./InterActions"
 
@@ -1882,3 +1883,104 @@ export function getRecommendations(modelId, riskMode, acceptableRiskLevel, msUri
  };
  }
  */
+
+
+// ---- External asset binding (e.g. TrustGuard) ----
+// Binding metadata is persisted on the asset; the status line (running / result / error)
+// is ephemeral and kept in the store per asset, so an async result always lands on the
+// asset it was started for, whatever is selected by the time the response arrives.
+
+export const EXTERNAL_BINDING_META_KEY_SYSTEM = "externalBinding.system";
+export const EXTERNAL_BINDING_META_KEY_ID = "externalBinding.id";
+
+// Must exceed the adaptor's worst case (TrustGuard timeout + several 30 s SSM calls),
+// so the adaptor finishes or fails before the UI gives up.
+const EXTERNAL_BINDING_TIMEOUT_MS = 120000;
+
+export function externalBindingKey(modelId, assetId) {
+    return modelId + "/" + assetId;
+}
+
+// status: {type: "info"|"error", busy: boolean, text: string}, or null to clear
+function setExternalBindingStatus(modelId, assetId, status) {
+    return {
+        type: instr.SET_EXTERNAL_BINDING_STATUS,
+        payload: {key: externalBindingKey(modelId, assetId), status: status}
+    };
+}
+
+// Clear an asset's status line, unless a request for it is still running
+export function clearExternalBindingStatus(modelId, assetId) {
+    return function (dispatch, getState) {
+        let status = getState().modeller.externalBindingStatus[externalBindingKey(modelId, assetId)];
+        if (status && !status.busy) {
+            dispatch(setExternalBindingStatus(modelId, assetId, null));
+        }
+    };
+}
+
+function withoutBindingMeta(metaData) {
+    return (metaData || []).filter((m) =>
+        m.key !== EXTERNAL_BINDING_META_KEY_SYSTEM && m.key !== EXTERNAL_BINDING_META_KEY_ID);
+}
+
+// Fresh asset from the store (not a stale component snapshot)
+function currentAsset(getState, assetId) {
+    return getState().modeller.model.assets.find((a) => a["id"] === assetId);
+}
+
+export function bindExternalAsset(modelId, assetId, externalId, providerName, providerLabel) {
+    return function (dispatch, getState) {
+        let running = getState().modeller.externalBindingStatus[externalBindingKey(modelId, assetId)];
+        if (running && running.busy) return;   // one request per asset at a time
+
+        let base = process.env.config.API_END_POINT;   // e.g. "/system-modeller"
+        // The FAITH adaptor serves the TrustGuard binding at /api/v1/faith/...
+        let url = `${base}/adaptor/api/v1/faith/models/${modelId}/bind`;
+        dispatch(setExternalBindingStatus(modelId, assetId,
+            {type: "info", busy: true, text: "Fetching " + providerLabel + " data…"}));
+
+        return axios.post(url, {asset_id: assetId, external_id: externalId}, {timeout: EXTERNAL_BINDING_TIMEOUT_MS})
+            .then((resp) => {
+                let applied = (resp.data && resp.data.applied) || {};
+                let nTwas = (applied.twas || []).length;
+                let nImp = (applied.impacts || []).length;
+                let nCtl = (applied.controls || []).length;
+                let asset = currentAsset(getState, assetId);
+                if (asset) {
+                    let metaData = withoutBindingMeta(asset.metaData).concat([
+                        {key: EXTERNAL_BINDING_META_KEY_SYSTEM, value: providerName},
+                        {key: EXTERNAL_BINDING_META_KEY_ID, value: externalId},
+                    ]);
+                    dispatch(updateMetaData(modelId, asset, metaData));
+                }
+                dispatch(refreshAssetData(modelId, assetId));
+                dispatch(setExternalBindingStatus(modelId, assetId, {type: "info", busy: false,
+                    text: `Synced ${nTwas} TWAs, ${nImp} impacts and ${nCtl} controls.`}));
+            })
+            .catch((err) => {
+                let text;
+                if (err.code === "ECONNABORTED") {
+                    // Outcome unknown: the server may still have applied the data.
+                    text = "No response from " + providerLabel + " in time. The data may or may not have been applied.";
+                } else {
+                    let detail = (err.response && err.response.data && err.response.data.detail) || err.message;
+                    text = "Failed: " + detail;
+                }
+                // Re-read the asset so the UI reflects whatever the server actually did
+                dispatch(refreshAssetData(modelId, assetId));
+                dispatch(setExternalBindingStatus(modelId, assetId, {type: "error", busy: false, text: text}));
+            });
+    };
+}
+
+export function unbindExternalAsset(modelId, assetId) {
+    return function (dispatch, getState) {
+        let asset = currentAsset(getState, assetId);
+        if (asset) {
+            // NOTE: applied impacts/TWAs are not reverted
+            dispatch(updateMetaData(modelId, asset, withoutBindingMeta(asset.metaData)));
+        }
+        dispatch(setExternalBindingStatus(modelId, assetId, null));
+    };
+}
