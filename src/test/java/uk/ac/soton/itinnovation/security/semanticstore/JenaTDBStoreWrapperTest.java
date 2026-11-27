@@ -29,6 +29,8 @@ package uk.ac.soton.itinnovation.security.semanticstore;
 import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -413,6 +415,34 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			store.update("INSERT DATA {" +
 					"	<http://example.com/a1> <http://example.com/b1> <http://example.com/c1> ." +
 					"}", new String[] {null});}).isInstanceOf(RuntimeException.class);
+	}
+
+	@Test
+	public void testUpdateBatch() {
+		//no updates
+		store.updateBatch(new ArrayList<String>());
+		assertEquals(0, store.getCount(GRAPH_A));
+
+		store.updateBatch(Arrays.asList(
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/a> <http://example.com/b> <http://example.com/c> } }",
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/d> <http://example.com/e> <http://example.com/f> } }",
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/g> <http://example.com/h> <http://example.com/i> } }"
+		));
+		assertEquals(3, store.getCount(GRAPH_A));
+
+		//all or nothing: if one of the updates fails, none of them is applied
+		Assertions.assertThatThrownBy(() -> {
+			store.updateBatch(Arrays.asList(
+				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/j> <http://example.com/k> <http://example.com/l> } }",
+				"INVALID QUERY",
+				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/m> <http://example.com/n> <http://example.com/o> } }"
+			));}).isInstanceOf(RuntimeException.class);
+		assertEquals(3, store.getCount(GRAPH_A));
+
+
+		// Test exception cases.
+		Assertions.assertThatThrownBy(() -> {
+			store.updateBatch(null);}).isInstanceOf(RuntimeException.class);
 	}
 
 	@Test
