@@ -29,8 +29,6 @@ package uk.ac.soton.itinnovation.security.semanticstore;
 import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -387,9 +385,12 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 		assertEquals(aGraphSize * 2, store.getCount(GRAPH_A));
 		assertEquals(bGraphSize, store.getCount(GRAPH_B));
 		assertEquals(defaultGraphSize, store.getCountDefault());
-		
-		
-		
+	}
+
+	@Test
+	public void testUpdateReturnValue() {
+		long aGraphSize;
+
 		// ------ Test 4: Return value ------
 
 		logger.info("Test 4: Testing the return value (whether the store was changed).");
@@ -460,8 +461,13 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			"	}\n" +
 			"}");
 		assertTrue(store.update("DROP GRAPH <" + GRAPH_B + ">"));
+	}
 
-
+	@Test
+	public void testUpdateGraphs() {
+		long aGraphSize;
+		long bGraphSize;
+		long defaultGraphSize;
 
 		// ------ Test 5: Graphs given to an update ------
 
@@ -621,9 +627,13 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			"}}", GRAPH_A));
 		assertEquals(aGraphSize-1, store.getCount(GRAPH_A));
 		assertEquals(defaultGraphSize, store.getCountDefault());
-		
-		
-		
+	}
+
+	@Test
+	public void testUpdateInGraphDeleteInsert() {
+		long aGraphSize;
+		long defaultGraphSize;
+
 		// ------ Test 3: DELETE/INSERT -----
 		
 		logger.info("Test 3: DELETE/INSERT in a graph.");
