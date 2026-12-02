@@ -52,7 +52,7 @@ jobs:
         tags: system-modeller-ssm:latest
         cache-from: type=gha,scope=ssm-dev
 
-    - name: Build software
+    - name: Start test containers
       run: |
         docker compose -f docker-compose.yml -f docker-compose.test.yml pull
         docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --no-build
