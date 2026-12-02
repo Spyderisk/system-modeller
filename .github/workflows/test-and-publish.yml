@@ -41,13 +41,24 @@ jobs:
         cache-from: type=gha,scope=ssm-dev
         cache-to: type=gha,scope=ssm-dev,mode=max,ignore-error=true
 
+    - name: Build SSM test image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        file: Dockerfile
+        target: ssm-build
+        push: false
+        load: true
+        tags: system-modeller-ssm:latest
+        cache-from: type=gha,scope=ssm-dev
+
     - name: Build software
       run: |
         docker compose -f docker-compose.yml -f docker-compose.test.yml pull
-        docker compose -f docker-compose.yml -f docker-compose.test.yml build ssm
         docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --no-build
         docker compose -f docker-compose.yml -f docker-compose.test.yml images
         docker compose -f docker-compose.yml -f docker-compose.test.yml images -q | xargs docker inspect | grep -C3 RepoTags
+
     - name: Run tests
       # Here we execute a command inside the ssm container built in the previous step.
       # If the tests fail we still want to run the next step to archive the test results, so we set FAIL to 0 initially and to 1 on failure but in doing so ensure that the test command always succeeds.
