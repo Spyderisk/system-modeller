@@ -33,7 +33,7 @@
     "redux-thunk": "2.3.0"
   },
   "resolutions": {
-    "react-bootstrap-table-next/underscore": "^1.13.1"
+    "react-bootstrap-table-next/underscore": "^1.13.8"
   },
   "main": "webpack.prod.config.js",
   "repository": {
