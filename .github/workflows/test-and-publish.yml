@@ -2,7 +2,7 @@ name: Test and publish
 
 on:
   push:
-    branches: [ "dev", "main", "ds2-sdm" ]
+    branches: [ "dev", "main", ]
   pull_request:
     branches: [ "dev", "main" ]
   release:
@@ -98,6 +98,12 @@ jobs:
     - name: Checkout LFS objects
       run: git lfs checkout
 
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Expose GitHub Actions cache runtime
+      uses: crazy-max/ghaction-github-runtime@v4
+
     - name: Build the Docker image
       # The metadata inside the image will include the final git commit SHA and the time of the final commit.
       # If the commit is a tag then the image is also tagged with spyderisk/system-modeller:<tag-name> and the image will include the release number.
@@ -113,13 +119,13 @@ jobs:
         if [[ ${GITHUB_REF} == refs/tags/* ]]; then
           TAG_RELEASE=${TAG_ROOT}:${REF_END}
           echo "TAG_RELEASE=${TAG_RELEASE}" >> ${GITHUB_ENV}
-          docker build --tag ${TAG_RELEASE} --build-arg CI_VERSION=${REF_END} --build-arg CI_RELEASE=${TAG_RELEASE} --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
+          docker buildx build --load --cache-from=type=gha,scope=ssm-dev --tag ${TAG_RELEASE} --build-arg CI_VERSION=${REF_END} --build-arg CI_RELEASE=${TAG_RELEASE} --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
         else
           TAG_DATE=${TAG_ROOT}:${REF_END}-${SHORT_TIME:0:13}
           TAG_LATEST=${TAG_ROOT}:${REF_END}-latest
           echo "TAG_DATE=${TAG_DATE}" >> ${GITHUB_ENV}
           echo "TAG_LATEST=${TAG_LATEST}" >> ${GITHUB_ENV}
-          docker build --tag ${TAG_DATE} --tag ${TAG_LATEST} --build-arg CI_VERSION=${REF_END}-latest --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
+          docker buildx build --load --cache-from=type=gha,scope=ssm-dev --tag ${TAG_DATE} --tag ${TAG_LATEST} --build-arg CI_VERSION=${REF_END}-latest --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
         fi
 
     - name: Push Docker image to registry
