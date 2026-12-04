@@ -2,7 +2,7 @@ name: Test and publish
 
 on:
   push:
-    branches: [ "dev", "main", "324-extend-docker-caching-to-publishing" ]
+    branches: [ "dev", "main", ]
   pull_request:
     branches: [ "dev", "main" ]
   release:
@@ -60,7 +60,6 @@ jobs:
         docker compose -f docker-compose.yml -f docker-compose.test.yml images -q | xargs docker inspect | grep -C3 RepoTags
 
     - name: Run tests
-      if: false # TEMPORARY: #324 workflow development
       # Here we execute a command inside the ssm container built in the previous step.
       # If the tests fail we still want to run the next step to archive the test results, so we set FAIL to 0 initially and to 1 on failure but in doing so ensure that the test command always succeeds.
       # The value of ${FAIL} is written into ${GITHUB_ENV} for use in the next step.
@@ -71,14 +70,12 @@ jobs:
         echo "FAIL=${FAIL}" >> ${GITHUB_ENV}
 
     - name: Archive test results
-      if: false # TEMPORARY: #324 workflow development
       uses: actions/upload-artifact@v6
       with:
         name: test-artifacts
         path: test-artifacts/
 
     - name: Return test success
-      if: false # TEMPORARY: #324 workflow development
       # If the tests failed then make the whole job fail
       run: test ${FAIL} -eq 0
 
