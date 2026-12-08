@@ -1945,6 +1945,7 @@ export function bindExternalAsset(modelId, assetId, externalId, providerName, pr
                 let nTwas = (applied.twas || []).length;
                 let nImp = (applied.impacts || []).length;
                 let nCtl = (applied.controls || []).length;
+                let received = resp.data && resp.data.received;
                 let asset = currentAsset(getState, assetId);
                 if (asset) {
                     let metaData = withoutBindingMeta(asset.metaData).concat([
@@ -1955,7 +1956,9 @@ export function bindExternalAsset(modelId, assetId, externalId, providerName, pr
                 }
                 dispatch(refreshAssetData(modelId, assetId));
                 dispatch(setExternalBindingStatus(modelId, assetId, {type: "info", busy: false,
-                    text: `Synced ${nTwas} TWAs, ${nImp} impacts and ${nCtl} controls.`}));
+                    text: received
+                        ? `Applied ${nImp}/${received.impacts} impacts and ${nCtl}/${received.controls} controls.`
+                        : `Synced ${nTwas} TWAs, ${nImp} impacts and ${nCtl} controls.`}));
             })
             .catch((err) => {
                 let text;
