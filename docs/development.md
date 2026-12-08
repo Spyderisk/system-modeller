@@ -253,7 +253,7 @@ To create the webapp environment from scratch, follow the steps below:
 ## Keycloak
 
 The development environment initialises an *insecure* Keycloak service. The
-Keycloak configuration is stored in `provisioning/keycloak/ssm.json` and:
+Keycloak configuration is stored in `provisioning/keycloak/templates` and:
 
 * creates a realm (`ssm-realm`) within which there is a `user` and `admin` role
   defined;
@@ -268,6 +268,34 @@ insert a shared secret for communication with the system-modeller service;
 
 The Keycloak (master realm) administrator username and password is also defined
 in `.env` and is admin/password.
+
+The default Keycloak version is 21. Newer versions of Keycloak such as 26, are
+also supported. To use a newer version, update the keycloak service in
+`docker-compose.yml` to specify the required docker image, for example:
+
+```
+ keycloak:
+   image: keycloak/keycloak:26.0
+```
+
+### Maintaining backwards compatibility with Keycloak
+
+To maintain backwards compatibility, newer KC versions should be configured to
+exclude the issuer fromthe authentication response from the system-modeller
+client. This can be changed by enabling the "Exclude Issuer From Authentication
+Response" option for the client `system-modeller`.
+
+The current
+'provisioning/keycloak/templates/ssm-keycloak-v26.template' already includes that
+configuration.
+
+Alternatively, one can enable this option from the KC Admin console as:
+- Navigate to Clients
+- Select the `system-modeller` client
+- Open the Advanced tab
+- Find OpenID Connect Compatibility Modes section
+- Enable Exclude Issuer From Authentication Response
+- Click Save to apply the change
 
 ## Frontend Development
 
