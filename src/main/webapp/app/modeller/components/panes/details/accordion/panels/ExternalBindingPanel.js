@@ -73,10 +73,10 @@ class ExternalBindingPanel extends React.Component {
 
     /* Returns {system, id} from the asset's metadata, or null if unbound. */
     getBinding() {
-        let asset = this.props.asset;
-        if (!asset || !asset.metaData) return null;
-        let system = asset.metaData.find((m) => m.key === META_KEY_SYSTEM);
-        let id = asset.metaData.find((m) => m.key === META_KEY_ID);
+        let metaData = this.props.metaData;
+        if (!this.props.asset || !metaData) return null;
+        let system = metaData.find((m) => m.key === META_KEY_SYSTEM);
+        let id = metaData.find((m) => m.key === META_KEY_ID);
         if (system && id && id.value) {
             return {system: system.value, id: id.value};
         }
@@ -150,7 +150,7 @@ class ExternalBindingPanel extends React.Component {
 
     render() {
         let canEdit = this.props.authz && this.props.authz.userEdit;        
-        let loaded = !!(this.props.asset && this.props.asset.metaData);
+        let loaded = !!(this.props.asset && this.props.metaData);
         let binding = this.getBinding();
         let msg = this.getStatus();
         let busy = !!(msg && msg.busy);
@@ -176,6 +176,7 @@ ExternalBindingPanel.propTypes = {
     authz: PropTypes.object,
     capability: PropTypes.object,   // {providerName, providerLabel}
     statuses: PropTypes.object,
+    metaData: PropTypes.array,      // the asset's metadata, undefined until retrieved
     dispatch: PropTypes.func
 };
 
@@ -183,8 +184,14 @@ ExternalBindingPanel.defaultProps = {
     statuses: {}
 };
 
-const mapStateToProps = (state) => ({
-    statuses: state.modeller.externalBindingStatus
-});
+// The metadata is passed as its own prop: the reducers set it on the asset object in place, which connect()
+// does not see as a change (same asset object), so the panel would not re-render when it arrives.
+const mapStateToProps = (state, ownProps) => {
+    let asset = ownProps.asset && state.modeller.model.assets.find((a) => a.id === ownProps.asset.id);
+    return {
+        statuses: state.modeller.externalBindingStatus,
+        metaData: asset ? asset.metaData : undefined
+    };
+};
 
 export default connect(mapStateToProps)(ExternalBindingPanel);
