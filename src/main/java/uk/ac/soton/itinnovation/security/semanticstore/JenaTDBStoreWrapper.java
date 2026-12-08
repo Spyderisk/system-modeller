@@ -532,7 +532,7 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		boolean changed = false;
 		try {
 			UpdateRequest update = UpdateFactory.create(getSPARQLPrefixes() + sparql, Syntax.syntaxARQ);
-			logger.debug("{}", update.toString());
+			logger.debug("{}", update);
 
 			//Jena runs an update on a single graph like this: the graph becomes the default graph of a temporary dataset.
 			//Unqualified patterns therefore refer to the graph, and GRAPH blocks to named graphs of the temporary
@@ -580,7 +580,7 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 				}
 				String sparqlG = addGraphsToSparql(sparql, SparqlType.UPDATE, graph);
 				UpdateRequest update = UpdateFactory.create(getSPARQLPrefixes() + sparqlG, Syntax.syntaxARQ);
-				logger.debug("{}", update.toString());
+				logger.debug("{}", update);
 
 				UpdateAction.execute(update, dataset);
 			}
@@ -616,10 +616,14 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		}
 
 		@Override
-		public void start() {}
+		public void start() {
+			//no initialization is required, 'changed' is initialized inline
+		}
 
 		@Override
-		public void finish() {}
+		public void finish() {
+			//no cleanup is required
+		}
 
 		@Override
 		public void reset() {

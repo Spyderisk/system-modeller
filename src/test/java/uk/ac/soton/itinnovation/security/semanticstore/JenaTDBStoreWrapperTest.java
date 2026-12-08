@@ -29,8 +29,6 @@ package uk.ac.soton.itinnovation.security.semanticstore;
 import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -387,9 +385,12 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 		assertEquals(aGraphSize * 2, store.getCount(GRAPH_A));
 		assertEquals(bGraphSize, store.getCount(GRAPH_B));
 		assertEquals(defaultGraphSize, store.getCountDefault());
-		
-		
-		
+	}
+
+	@Test
+	public void testUpdateReturnValue() {
+		long aGraphSize;
+
 		// ------ Test 4: Return value ------
 
 		logger.info("Test 4: Testing the return value (whether the store was changed).");
@@ -460,8 +461,13 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			"	}\n" +
 			"}");
 		assertTrue(store.update("DROP GRAPH <" + GRAPH_B + ">"));
+	}
 
-
+	@Test
+	public void testUpdateGraphs() {
+		long aGraphSize;
+		long bGraphSize;
+		long defaultGraphSize;
 
 		// ------ Test 5: Graphs given to an update ------
 
@@ -621,9 +627,13 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			"}}", GRAPH_A));
 		assertEquals(aGraphSize-1, store.getCount(GRAPH_A));
 		assertEquals(defaultGraphSize, store.getCountDefault());
-		
-		
-		
+	}
+
+	@Test
+	public void testUpdateInGraphDeleteInsert() {
+		long aGraphSize;
+		long defaultGraphSize;
+
 		// ------ Test 3: DELETE/INSERT -----
 		
 		logger.info("Test 3: DELETE/INSERT in a graph.");
@@ -668,34 +678,6 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			store.updateInGraph(null, GRAPH_A);}).isInstanceOf(RuntimeException.class);
 		Assertions.assertThatThrownBy(() -> {
 			store.updateInGraph("INVALID QUERY", GRAPH_A);}).isInstanceOf(RuntimeException.class);
-	}
-
-	@Test
-	public void testUpdateBatch() {
-		//no updates
-		store.updateBatch(new ArrayList<String>(), GRAPH_A);
-		assertEquals(0, store.getCount(GRAPH_A));
-
-		store.updateBatch(Arrays.asList(
-			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/a> <http://example.com/b> <http://example.com/c> } }",
-			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/d> <http://example.com/e> <http://example.com/f> } }",
-			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/g> <http://example.com/h> <http://example.com/i> } }"
-		), GRAPH_A);
-		assertEquals(3, store.getCount(GRAPH_A));
-
-		//all or nothing: if one of the updates fails, none of them is applied
-		Assertions.assertThatThrownBy(() -> {
-			store.updateBatch(Arrays.asList(
-				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/j> <http://example.com/k> <http://example.com/l> } }",
-				"INVALID QUERY",
-				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/m> <http://example.com/n> <http://example.com/o> } }"
-			), GRAPH_A);}).isInstanceOf(RuntimeException.class);
-		assertEquals(3, store.getCount(GRAPH_A));
-
-
-		// Test exception cases.
-		Assertions.assertThatThrownBy(() -> {
-			store.updateBatch(null, GRAPH_A);}).isInstanceOf(RuntimeException.class);
 	}
 
 	@Test
@@ -1439,5 +1421,33 @@ public class JenaTDBStoreWrapperTest extends TestCase {
 			store.storeModel(null, GRAPH_A);}).isInstanceOf(RuntimeException.class);
 		Assertions.assertThatThrownBy(() -> {
 			store.storeModel(new String("WRONGOBJECT"), GRAPH_A);}).isInstanceOf(RuntimeException.class);
+	}
+
+	@Test
+	public void testUpdateBatch() {
+		//no updates
+		store.updateBatch(new ArrayList<String>(), GRAPH_A);
+		assertEquals(0, store.getCount(GRAPH_A));
+
+		store.updateBatch(Arrays.asList(
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/a> <http://example.com/b> <http://example.com/c> } }",
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/d> <http://example.com/e> <http://example.com/f> } }",
+			"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/g> <http://example.com/h> <http://example.com/i> } }"
+		), GRAPH_A);
+		assertEquals(3, store.getCount(GRAPH_A));
+
+		//all or nothing: if one of the updates fails, none of them is applied
+		Assertions.assertThatThrownBy(() -> {
+			store.updateBatch(Arrays.asList(
+				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/j> <http://example.com/k> <http://example.com/l> } }",
+				"INVALID QUERY",
+				"INSERT DATA { GRAPH <" + GRAPH_A + "> { <http://example.com/m> <http://example.com/n> <http://example.com/o> } }"
+			), GRAPH_A);}).isInstanceOf(RuntimeException.class);
+		assertEquals(3, store.getCount(GRAPH_A));
+
+
+		// Test exception cases.
+		Assertions.assertThatThrownBy(() -> {
+			store.updateBatch(null, GRAPH_A);}).isInstanceOf(RuntimeException.class);
 	}
 }
