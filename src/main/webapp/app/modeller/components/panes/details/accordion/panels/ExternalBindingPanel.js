@@ -149,14 +149,15 @@ class ExternalBindingPanel extends React.Component {
     }
 
     render() {
-        let canEdit = this.props.authz && this.props.authz.userEdit;
+        let canEdit = this.props.authz && this.props.authz.userEdit;        
+        let loaded = !!(this.props.asset && this.props.asset.metaData);
         let binding = this.getBinding();
         let msg = this.getStatus();
         let busy = !!(msg && msg.busy);
         return (
             <div className="asset-controls detail-list">
                 <div className="container-fluid">
-                    {binding ? this.renderBound(binding, canEdit, busy) : this.renderUnbound(canEdit, busy)}
+                    {!loaded ? <p>Loading…</p> : binding ? this.renderBound(binding, canEdit, busy) : this.renderUnbound(canEdit, busy)}
                     {msg &&
                         <p style={{marginTop: "0.5em", color: msg.type === "error" ? "#a94442" : "#31708f"}}>
                             {busy && <i className="fa fa-cog fa-spin" style={{marginRight: "0.4em"}} />}
