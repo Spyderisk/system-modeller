@@ -278,6 +278,25 @@ also supported. To use a newer version, update the keycloak service in
    image: keycloak/keycloak:26.0
 ```
 
+### Maintaining backwards compatibility with Keycloak
+
+To maintain backwards compatibility, newer KC versions should be configured to
+exclude the issuer fromthe authentication response from the system-modeller
+client. This can be changed by enabling the "Exclude Issuer From Authentication
+Response" option for the client `system-modeller`.
+
+The current
+'provisioning/keycloak/templates/ssm-keycloak-v26.template' already includes that
+configuration.
+
+Alternatively, one can enable this option from the KC Admin console as:
+- Navigate to Clients
+- Select the `system-modeller` client
+- Open the Advanced tab
+- Find OpenID Connect Compatibility Modes section
+- Enable Exclude Issuer From Authentication Response
+- Click Save to apply the change
+
 ## Frontend Development
 
 [Get a shell](#getting-a-shell) on the `ssm` container, build the code and
