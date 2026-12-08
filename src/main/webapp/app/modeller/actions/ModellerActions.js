@@ -1934,9 +1934,8 @@ export function bindExternalAsset(modelId, assetId, externalId, providerName, pr
         let running = getState().modeller.externalBindingStatus[externalBindingKey(modelId, assetId)];
         if (running && running.busy) return;   // one request per asset at a time
 
-        let base = process.env.config.API_END_POINT;   // e.g. "/system-modeller"
-        // The FAITH adaptor serves the TrustGuard binding at /api/v1/faith/...
-        let url = `${base}/adaptor/api/v1/faith/models/${modelId}/bind`;
+        let base = process.env.config.API_END_POINT;
+        let url = `${base}/adaptor/api/v2/faith/models/${modelId}/bind`;
         dispatch(setExternalBindingStatus(modelId, assetId,
             {type: "info", busy: true, text: "Fetching " + providerLabel + " data…"}));
 
