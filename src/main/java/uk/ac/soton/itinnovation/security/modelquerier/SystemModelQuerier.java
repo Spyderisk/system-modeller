@@ -269,6 +269,32 @@ public class SystemModelQuerier extends AModelQuerier {
 	}
 
 	/**
+	 * Get the type of a system model asset
+	 *
+	 * @param store the store to query
+	 * @param assetURI the URI of the asset
+	 * @return the URI of the type of the asset or null if it doesn't exist
+	 */
+	public String getSystemAssetType(AStoreWrapper store, String assetURI) {
+
+		String sparql = String.format("SELECT ?type WHERE {\n" +
+				"	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" +
+				"	GRAPH <%s> {\n" +
+				"		?type rdfs:subClassOf* core:Asset .\n" +
+				"	}\n" +
+				"	?a a ?type .\n" +
+				"} LIMIT 1", model.getGraph("domain"));
+
+		List<Map<String, String>> rows = store.translateSelectResult(store.querySelect(sparql,
+			model.getGraph("core"),
+			model.getGraph("domain"),
+			model.getGraph("system"),
+			model.getGraph("system-inf")
+		));
+		return rows.isEmpty() ? null : rows.get(0).get("type");
+	}
+
+	/**
 	 * Get a system model asset
 	 *
 	 * @param store the store to query

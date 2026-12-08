@@ -270,6 +270,32 @@ public class AssetController {
 	}
 
 	/**
+	 * Get the type of a given asset	 
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @return an asset object with only its URI and type set
+	 */
+	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/type", method = RequestMethod.GET)
+	@ResponseBody
+	public ResponseEntity<Asset> getAssetType(@PathVariable String modelId, @PathVariable String assetId) {
+
+		logger.info("Called REST method to GET asset type {} for model {}", assetId, modelId);
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		asset.setType(model.getQuerier().getSystemAssetType(storeManager.getStore(), asset.getUri()));
+		return ResponseEntity.status(HttpStatus.OK).body(asset);
+	}
+
+	/**
 	 * Update location for an asset.
 	 *
 	 * @param modelId Webkey of the model

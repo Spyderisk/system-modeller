@@ -463,6 +463,46 @@ public class AssetControllerTest extends CommonTestSetup{
 	}
 
 	/**
+	 * Test getting the type of a known asset
+	 * Asserts that it is the type that the full asset has
+	 */
+	@Test
+	public void testGetAssetType() {
+		switchToSystemModel(3);
+
+		String assetUri = "http://it-innovation.soton.ac.uk/ontologies/trustworthiness/system#5c6848a5";
+		String expectedType = querier.getSystemAsset(testHelper.getStore(), assetUri).getType();
+		assertTrue(expectedType != null);
+
+		given().
+			filter(userSession).
+		when().
+			get("/models/testModel/assets/3e77c20d/type").
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("uri", is(assetUri)).
+			and().
+			assertThat().body("type", is(expectedType));
+	}
+
+	/**
+	 * Test getting the type of an invalid asset
+	 * Asserts NOT FOUND 404 status
+	 */
+	@Test
+	public void testGetAssetTypeInvalidAsset() {
+		switchToSystemModel(3);
+
+		given().
+			filter(userSession).
+		when().
+			get("/models/testModel/assets/notAnAssetID/type").
+		then().
+			assertThat().statusCode(HttpStatus.SC_NOT_FOUND);
+	}
+
+	/**
 	 * Test getting control sets of a known asset from a model
 	 * Asset ID "3e77c20d" taken from Host-Process-Connected-Validated.nq (model 3)
 	 * Asserts OK 200 status
