@@ -2,12 +2,20 @@ name: Test and publish
 
 on:
   push:
-    branches: [ "dev", "main", ]
+    branches: [ "dev", "main" ]
   pull_request:
     branches: [ "dev", "main" ]
   release:
     types: [published]
+  schedule:
+    - cron: '30 4 * * 0'
   workflow_dispatch:
+    inputs:
+      clean_build:
+        description: 'Force a clean Docker build and refresh the cache'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -38,8 +46,10 @@ jobs:
         file: Dockerfile
         target: ssm-dev
         push: false
+        no-cache: ${{ github.event_name == 'schedule' || inputs.clean_build == true }}
+        pull: ${{ github.event_name == 'schedule' || inputs.clean_build == true }}
         cache-from: type=gha,scope=ssm-dev
-        cache-to: type=gha,scope=ssm-dev,mode=max,ignore-error=true
+        cache-to: type=gha,scope=ssm-dev,mode=max,ignore-error=${{ github.event_name != 'schedule' && inputs.clean_build != true }}
 
     - name: Build SSM test image
       uses: docker/build-push-action@v7
@@ -50,7 +60,7 @@ jobs:
         push: false
         load: true
         tags: system-modeller-ssm:latest
-        cache-from: type=gha,scope=ssm-dev
+        cache-from: ${{ (github.event_name != 'schedule' && inputs.clean_build != true) && 'type=gha,scope=ssm-dev' || '' }}
 
     - name: Start test containers
       run: |
@@ -81,11 +91,12 @@ jobs:
 
   publish:
 
-    # This job should only run if the test job succeeds
-    # Don't run this job if it's a pull request, otherwise we get an image with branch name "merge" for every PR
+    # Only publish if the test job succeeds.
+    # Do not publish for pull requests.
+    # Prevent manual clean builds from overwriting existing release images.
     needs: test
-    if: success() && github.event_name != 'pull_request'
- 
+    if: success() && github.event_name != 'pull_request' && !(inputs.clean_build == true && github.ref_type == 'tag')
+
     runs-on: ubuntu-22.04
 
     steps:
@@ -105,12 +116,18 @@ jobs:
       uses: crazy-max/ghaction-github-runtime@v4
 
     - name: Build the Docker image
+      env:
+        # Identify scheduled or manually requested clean builds
+        CLEAN_BUILD: ${{ github.event_name == 'schedule' || inputs.clean_build == true }}
+
       # The metadata inside the image will include the final git commit SHA and the time of the final commit.
       # If the commit is a tag then the image is also tagged with spyderisk/system-modeller:<tag-name> and the image will include the release number.
       # Otherwise, the tag applied to the image will be like spyderisk/system-modeller:<branch-name>-<timestamp>
       # e.g. spyderisk/system-modeller:dev-20230405T1012
       # (where the timestamp is the time of the final commit in the build)
       # and the image will also be tagged with spyderisk/system-modeller:<branch-name>-latest
+      # Scheduled and manually requested clean builds only publish
+      # the branch's latest image, preserving existing timestamped images.
       run: |
         TAG_ROOT=spyderisk/system-modeller
         TIMESTAMP=$(git show -s --format=%cI ${GITHUB_SHA})
@@ -120,6 +137,10 @@ jobs:
           TAG_RELEASE=${TAG_ROOT}:${REF_END}
           echo "TAG_RELEASE=${TAG_RELEASE}" >> ${GITHUB_ENV}
           docker buildx build --load --cache-from=type=gha,scope=ssm-dev --tag ${TAG_RELEASE} --build-arg CI_VERSION=${REF_END} --build-arg CI_RELEASE=${TAG_RELEASE} --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
+        elif [[ ${CLEAN_BUILD} == "true" ]]; then
+          TAG_LATEST=${TAG_ROOT}:${REF_END}-latest
+          echo "TAG_LATEST=${TAG_LATEST}" >> ${GITHUB_ENV}
+          docker buildx build --pull --load --cache-from=type=gha,scope=ssm-dev --tag ${TAG_LATEST} --build-arg CI_VERSION=${REF_END}-latest --build-arg CI_COMMIT_SHA=${GITHUB_SHA} --build-arg CI_COMMIT_TIMESTAMP=${TIMESTAMP} --file Dockerfile --target ssm-production "."
         else
           TAG_DATE=${TAG_ROOT}:${REF_END}-${SHORT_TIME:0:13}
           TAG_LATEST=${TAG_ROOT}:${REF_END}-latest
@@ -129,11 +150,13 @@ jobs:
         fi
 
     - name: Push Docker image to registry
-      run: | 
+      run: |
         docker login -u ${{ vars.DOCKER_HUB_USERNAME }} -p ${{ secrets.DOCKER_HUB_RW_SECRET }}
         if [[ ${GITHUB_REF} == refs/tags/* ]]; then
           docker push ${TAG_RELEASE}
         else
-          docker push ${TAG_DATE}
+          if [[ -n "${TAG_DATE}" ]]; then
+            docker push ${TAG_DATE}
+          fi
           docker push ${TAG_LATEST}
         fi
