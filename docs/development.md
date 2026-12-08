@@ -253,7 +253,7 @@ To create the webapp environment from scratch, follow the steps below:
 ## Keycloak
 
 The development environment initialises an *insecure* Keycloak service. The
-Keycloak configuration is stored in `provisioning/keycloak/ssm.json` and:
+Keycloak configuration is stored in `provisioning/keycloak/templates` and:
 
 * creates a realm (`ssm-realm`) within which there is a `user` and `admin` role
   defined;
@@ -268,6 +268,15 @@ insert a shared secret for communication with the system-modeller service;
 
 The Keycloak (master realm) administrator username and password is also defined
 in `.env` and is admin/password.
+
+The default Keycloak version is 21. Newer versions of Keycloak such as 26, are
+also supported. To use a newer version, update the keycloak service in
+`docker-compose.yml` to specify the required docker image, for example:
+
+```
+ keycloak:
+   image: keycloak/keycloak:26.0
+```
 
 ## Frontend Development
 
