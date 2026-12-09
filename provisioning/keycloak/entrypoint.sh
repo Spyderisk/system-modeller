@@ -10,7 +10,6 @@ set -eu
 # --import-realm: causes Keycloak to import any JSON files found at /opt/keycloak/data/import
 # --http-relative-path /auth: sets the Keycloak context path to be /auth (this was the default before Keycloak 17)
 
-#KC_VERSION=$(/opt/keycloak/bin/kc.sh --version)
 KC_VERSION=$(
     /opt/keycloak/bin/kc.sh --version 2>&1 |
     sed -n 's/^Keycloak \([0-9]*\)\..*/\1/p' |
@@ -18,6 +17,8 @@ KC_VERSION=$(
 )
 
 echo "Detected Keycloak version: $KC_VERSION"
+
+TEMPLATE="/tmp/import/templates/ssm-keycloak-v26.template"
 
 case "$KC_VERSION" in
     21)
@@ -27,8 +28,9 @@ case "$KC_VERSION" in
         TEMPLATE="/tmp/import/templates/ssm-keycloak-v26.template"
         ;;
     *)
-        echo "ERROR: Unsupported Keycloak version: $KC_VERSION"
-        exit 1
+        echo "WARNING: Unsupported Keycloak version: $KC_VERSION"
+        #echo "ERROR: Unsupported Keycloak version: $KC_VERSION"
+        #exit 1
         ;;
 esac
 

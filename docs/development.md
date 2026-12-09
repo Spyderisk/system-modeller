@@ -269,8 +269,8 @@ insert a shared secret for communication with the system-modeller service;
 The Keycloak (master realm) administrator username and password is also defined
 in `.env` and is admin/password.
 
-The default Keycloak version is 21. Newer versions of Keycloak such as 26, are
-also supported. To use a newer version, update the keycloak service in
+The default Keycloak version is 26 now. Older versions of Keycloak such as 21,
+are also supported. To use a different version, update the keycloak service in
 `docker-compose.yml` to specify the required docker image, for example:
 
 ```
@@ -280,14 +280,13 @@ also supported. To use a newer version, update the keycloak service in
 
 ### Maintaining backwards compatibility with Keycloak
 
-To maintain backwards compatibility, newer KC versions should be configured to
-exclude the issuer fromthe authentication response from the system-modeller
+To maintain backwards compatibility, newer KC versions >24 should be configured
+to exclude the issuer fromthe authentication response from the system-modeller
 client. This can be changed by enabling the "Exclude Issuer From Authentication
 Response" option for the client `system-modeller`.
 
-The current
-'provisioning/keycloak/templates/ssm-keycloak-v26.template' already includes that
-configuration.
+The current 'provisioning/keycloak/templates/ssm-keycloak-v26.template' already
+includes that configuration.
 
 Alternatively, one can enable this option from the KC Admin console as:
 - Navigate to Clients

@@ -67,7 +67,7 @@ services:
         target: /data/configdb
 
   keycloak:
-    image: keycloak/keycloak:21.0
+    image: keycloak/keycloak:26.0
     # WARNING: THIS CONFIGURATION IS INSECURE AND SHOULD ONLY BE USED IN DEVELOPMENT SYSTEMS
     # Override the normal entrypoint of `/opt/keycloak/bin/kc.sh`.
     entrypoint: /tmp/import/entrypoint.sh
