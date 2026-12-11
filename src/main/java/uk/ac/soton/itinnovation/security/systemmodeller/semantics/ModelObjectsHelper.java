@@ -55,6 +55,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import uk.ac.soton.itinnovation.security.domainreasoner.IDomainReasoner;
+import uk.ac.soton.itinnovation.security.modelquerier.SystemModelQuerier;
 import uk.ac.soton.itinnovation.security.model.Level;
 import uk.ac.soton.itinnovation.security.model.domain.Control;
 import uk.ac.soton.itinnovation.security.model.system.Asset;
@@ -635,6 +636,21 @@ public class ModelObjectsHelper {
 	 */
 	public String getDomainEntityType(Model model, String entity) {
 		return model.getQuerier().getDomainEntityType(storeManager.getStore(), entity);
+	}
+
+	/**
+	 * Get the assets that are linked to an asset by a relation of a given type.
+	 *
+	 * @param asset the asset (only its URI is used)
+	 * @param model the model
+	 * @param relationLocalName the local name of the relation type in the domain model, e.g. "hasParameters"
+	 * @param assetIsFrom true if the asset is the source of the relation, false if it is the target
+	 * @return the related assets (empty if there are none). The assets are not fully populated: only the URI and label are set
+	 */
+	public List<Asset> getRelatedAssets(Asset asset, Model model, String relationLocalName, boolean assetIsFrom) {
+
+		String relationUri = SystemModelQuerier.PREFIX + "domain#" + relationLocalName;
+		return model.getQuerier().getRelatedSystemAssets(storeManager.getStore(), asset.getUri(), relationUri, assetIsFrom);
 	}
 
 	public Asset getAssetById(String assetId, Model model, boolean fullDetails) {

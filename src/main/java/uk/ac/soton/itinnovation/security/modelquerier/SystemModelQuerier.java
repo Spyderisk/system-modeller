@@ -295,6 +295,44 @@ public class SystemModelQuerier extends AModelQuerier {
 	}
 
 	/**
+	 * Get the system model assets that are linked to an asset by a relation of a given type.
+	 * Both asserted and inferred relations are considered.
+	 * The assets are not fully populated: only the URI and label are set.
+	 *
+	 * @param store the store to query
+	 * @param assetURI the URI of the asset
+	 * @param relationURI the URI of the relation type (domain object property)
+	 * @param assetIsFrom true if the asset is the source of the relation (the related assets are its targets),
+	 *        false if the asset is the target of the relation (the related assets are its sources)
+	 * @return the related assets (empty if there are none)
+	 */
+	public List<Asset> getRelatedSystemAssets(AStoreWrapper store, String assetURI, String relationURI, boolean assetIsFrom) {
+
+		String sparql = "SELECT DISTINCT ?other ?label WHERE {\n" +
+				"	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" +
+				"	BIND(<" + SparqlHelper.escapeURI(relationURI) + "> AS ?rel) .\n" +
+				(assetIsFrom ? "	?a ?rel ?other .\n" : "	?other ?rel ?a .\n") +
+				"	OPTIONAL { ?other rdfs:label ?label }\n" +
+				"}";
+
+		List<Map<String, String>> rows = store.translateSelectResult(store.querySelect(sparql,
+			model.getGraph("core"),
+			model.getGraph("domain"),
+			model.getGraph("system"),
+			model.getGraph("system-inf")
+		));
+
+		List<Asset> assets = new ArrayList<>();
+		for (Map<String, String> row : rows) {
+			Asset asset = new Asset();
+			asset.setUri(row.get("other"));
+			asset.setLabel(row.get("label"));
+			assets.add(asset);
+		}
+		return assets;
+	}
+
+	/**
 	 * Get a system model asset
 	 *
 	 * @param store the store to query
