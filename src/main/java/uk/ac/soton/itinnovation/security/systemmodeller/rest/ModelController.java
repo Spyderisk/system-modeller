@@ -181,7 +181,7 @@ public class ModelController {
 	private static final String RECOMMENDATIONS = "Recommendations";
 	private static final String STARTING = "starting";
 
-	//Regex for fixing security vulnnerability
+	//Regex for fixing security vulnerability
 	private static final String PARAM_REGEX = "[\n\r]";
 
 	private String encodeValue(String value) throws UnsupportedEncodingException {
