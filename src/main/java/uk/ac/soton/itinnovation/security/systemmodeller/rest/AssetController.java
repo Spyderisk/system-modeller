@@ -26,7 +26,6 @@
 package uk.ac.soton.itinnovation.security.systemmodeller.rest;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,18 +40,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.model.system.Asset;
 import uk.ac.soton.itinnovation.security.model.system.AssetGroup;
 import uk.ac.soton.itinnovation.security.model.system.ControlSet;
 import uk.ac.soton.itinnovation.security.model.system.MetadataPair;
+import uk.ac.soton.itinnovation.security.model.system.MisbehaviourSet;
 import uk.ac.soton.itinnovation.security.model.system.Relation;
 import uk.ac.soton.itinnovation.security.model.system.TrustworthinessAttributeSet;
 import uk.ac.soton.itinnovation.security.systemmodeller.model.Model;
@@ -90,6 +92,9 @@ public class AssetController {
 	@Autowired
 	private SecureUrlHelper secureUrlHelper;
 
+	//Regex for fixing security vulnerability
+	private static final String PARAM_REGEX = "[\n\r]";
+
 	/**
 	 * /models/{modelId}/assets 
 	 *
@@ -97,10 +102,10 @@ public class AssetController {
 	 * 
 	 * @return a list of models' assets owned by the user
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets")
 	public ResponseEntity<Set<Asset>> getAssets(@PathVariable String modelId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET assets for model {}", modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -124,10 +129,10 @@ public class AssetController {
 	 * @param asset Asset object that can be used with the request. Found in Relation definition and any response that returns Relation type.
 	 * @return the Asset instance
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets", method = RequestMethod.POST, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
-	@ResponseBody
+	@PostMapping(value = "/models/{modelId}/assets", produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
 	public ResponseEntity<CreateAssetResponse> addAssetToModel(@PathVariable String modelId, @RequestBody Asset asset) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to POST new asset for model {}", modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -153,10 +158,11 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return an Asset object (as JSON) describing the asset
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}")
 	public ResponseEntity<Asset> getAssetInModel(@PathVariable String modelId, @PathVariable String assetId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET asset {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -180,10 +186,11 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return a map of the TWAS data
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/twas", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/twas")
 	public ResponseEntity<Map<String, TrustworthinessAttributeSet>> getAssetTwas(@PathVariable String modelId, @PathVariable String assetId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET asset twas {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -213,10 +220,11 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return A map of the control sets
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/controlsets", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/controlsets")
 	public ResponseEntity<Map<String, ControlSet>> getAssetControlSets(@PathVariable String modelId, @PathVariable String assetId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET asset control sets {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -240,6 +248,103 @@ public class AssetController {
 	}
 
 	/**
+	 * Get misbehaviour sets for a given asset. Unlike the misbehaviour sets of the full asset
+	 * (see {@link #getAssetInModel}), these do not include their causes and effects.
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @return A map of the misbehaviour sets
+	 */
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/misbehaviours")
+	public ResponseEntity<Map<String, MisbehaviourSet>> getAssetMisbehaviourSets(@PathVariable String modelId, @PathVariable String assetId) {
+
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
+		logger.info("Called REST method to GET asset misbehaviour sets {} for model {}", assetId, modelId);
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		Map<String, MisbehaviourSet> misbehaviourSets = modelHelper.getAssetMisbehaviourSets(asset, model);
+		logger.info("Returning {} misbehaviour sets", misbehaviourSets.size());
+
+		return ResponseEntity.status(HttpStatus.OK).body(misbehaviourSets);
+	}
+
+	/**
+	 * Get the type of a given asset	 
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @return an asset object with only its URI and type set
+	 */
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/type")
+	public ResponseEntity<Asset> getAssetType(@PathVariable String modelId, @PathVariable String assetId) {
+
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
+		logger.info("Called REST method to GET asset type {} for model {}", assetId, modelId);
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		asset.setType(model.getQuerier().getSystemAssetType(storeManager.getStore(), asset.getUri()));
+		return ResponseEntity.status(HttpStatus.OK).body(asset);
+	}
+
+	/**
+	 * Get the assets that are linked to a given asset by a relation of a given type.
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @param relation local name of the relation type in the domain model, e.g. "hasParameters"
+	 * @param endpoint "to" if the related assets are the targets of the relation (the given asset is its source),
+	 *                 "from" if the related assets are the sources of the relation (the given asset is its target)
+	 * @return the related assets (possibly none or several). The assets are not fully populated: only the URI and label are set (the ID is derived from the URI)
+	 */
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/related")
+	public ResponseEntity<List<Asset>> getRelatedAssets(@PathVariable String modelId, @PathVariable String assetId,
+			@RequestParam String relation, @RequestParam String endpoint) {
+
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
+		relation = relation.replaceAll(PARAM_REGEX, "_");
+		endpoint = endpoint.replaceAll(PARAM_REGEX, "_");
+		logger.info("Called REST method to GET assets related to asset {} by {} ({} end) for model {}", assetId, relation, endpoint, modelId);
+
+		if (!endpoint.equals("to") && !endpoint.equals("from")) {
+			throw new BadRequestErrorException("Invalid endpoint (must be 'to' or 'from'): " + endpoint);
+		}
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		// the asset is the source of the relation if the related assets are at the "to" end
+		List<Asset> related = modelHelper.getRelatedAssets(asset, model, relation, endpoint.equals("to"));
+		logger.info("Returning {} related assets", related.size());
+
+		return ResponseEntity.status(HttpStatus.OK).body(related);
+	}
+
+	/**
 	 * Update location for an asset.
 	 *
 	 * @param modelId Webkey of the model
@@ -247,10 +352,11 @@ public class AssetController {
 	 * @param updatedAsset Asset (in the request body)
 	 * @return status message response object
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/location", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/location")
 	public ResponseEntity<String> updateAssetLocation(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset updatedAsset) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to update location for asset {}: for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -282,11 +388,11 @@ public class AssetController {
 	 * @param assetArrayDTO AssetArrayDTO in request body
 	 * @return status message response object
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/updateLocations", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/updateLocations")
 	public ResponseEntity<String> updateAssetsLocations(@PathVariable String modelId,
 												   @RequestBody AssetArrayDTO assetArrayDTO) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to update multiple asset locations for model {}", modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -306,10 +412,11 @@ public class AssetController {
 	 * @param assetUpdateRequest Asset (in the request body)
 	 * @return an UpdateAsset JSON object describing the updated Asset
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/label", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/label")
 	public ResponseEntity<UpdateAsset> updateAssetLabel(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT field for asset {} <{}> for model {}", assetId, assetUpdateRequest.getUri(), modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -366,10 +473,11 @@ public class AssetController {
 	 * @param assetUpdateRequest Asset (in the request body)
 	 * @return a JSON object describing the AssetUi with the given asset id
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/type", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/type")
 	public ResponseEntity<UpdateAssetResponse> updateAssetType(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT type for asset {} <{}> for model {}", assetId, assetUpdateRequest.getUri(), modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -441,10 +549,11 @@ public class AssetController {
 	 * @param assetUpdateRequest Asset (in the request body)
 	 * @return a JSON object describing the AssetUi with the given asset id
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/cardinality", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/cardinality")
 	public ResponseEntity<UpdateAssetResponse> updateAssetInModel(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT cardinality for asset {} <{}> for model {}", assetId, assetUpdateRequest.getUri(), modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -506,10 +615,11 @@ public class AssetController {
 	 * @param assetUpdateRequest Asset (in the request body)
 	 * @return status message response object
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/population", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/population")
 	public ResponseEntity<String> updateAssetPopulation(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT population {} for asset {} <{}> for model {}", assetUpdateRequest.getPopulation(), assetId, assetUpdateRequest.getUri(), modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -547,10 +657,11 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return a JSON object describing the Asset with the given asset ID
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}", method = RequestMethod.DELETE)
-	@ResponseBody
+	@DeleteMapping(value = "/models/{modelId}/assets/{assetId}")
 	public ResponseEntity<DeleteAssetResponse> deleteAssetInModel(@PathVariable String modelId, @PathVariable String assetId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to DELETE asset {} from model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -605,10 +716,11 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return a JSON object describing the controls and threats for a given asset
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/controls_and_threats", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/controls_and_threats")
 	public ResponseEntity<ControlsAndThreatsResponse> getControlsAndThreatsForAsset(@PathVariable String modelId, @PathVariable String assetId) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET controls and threats for asset <{}> in model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -645,10 +757,11 @@ public class AssetController {
 	 * @param updatedControl ControlSet in the request body
 	 * @return updated control URIs
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/control", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/control")
 	public ResponseEntity<UpdateControlsResponse> updateControlForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody ControlSet updatedControl) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT control {} on asset {} for model {}", updatedControl, assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -685,10 +798,11 @@ public class AssetController {
 	 * @param controlSet ControlSet in the request body
 	 * @return updated ControlSet
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/revert-control-coverage", method = RequestMethod.POST)
-	@ResponseBody
+	@PostMapping(value = "/models/{modelId}/assets/{assetId}/revert-control-coverage")
 	public ResponseEntity<ControlSet> revertCoverageForControl(@PathVariable String modelId, @PathVariable String assetId, @RequestBody ControlSet controlSet) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to revert coverage for control {} on asset {} for model {}", controlSet, assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -724,12 +838,12 @@ public class AssetController {
 	 * @param updateControlsRequest UpdateControlsRequest object in the request body
 	 * @return status message response object
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/controls", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/controls")
 	public ResponseEntity<UpdateControlsResponse> updateControls(@PathVariable String modelId, @RequestBody UpdateControlsRequest updateControlsRequest) {
 
 		boolean proposed = updateControlsRequest.isProposed();
 		boolean workInProgress = updateControlsRequest.isWorkInProgress();
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT controls proposed: {} workInProgress: {} for model {}", proposed, workInProgress, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -758,10 +872,11 @@ public class AssetController {
 	 * @param updatedTWAS Trustworthiness Attribute Set object in the request body
 	 * @return updated TWAS
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/twas", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/twas")
 	public ResponseEntity<String> updateTwasForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody TrustworthinessAttributeSet updatedTWAS) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT TWAS {} on asset {} for model {}", updatedTWAS, assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -784,6 +899,42 @@ public class AssetController {
 	}
 
 	/**
+	 * Update several TWAS on an asset in a single request (generic bulk variant of
+	 * updateTwasForAsset, to avoid one HTTP round-trip per attribute).
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @param updatedTWASList list of Trustworthiness Attribute Set objects in the request body
+	 * @return completed
+	 */
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/twas/bulk")
+	public ResponseEntity<String> updateTwasForAssetBulk(@PathVariable String modelId, @PathVariable String assetId,
+			@RequestBody List<TrustworthinessAttributeSet> updatedTWASList) {
+
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
+		logger.info("Called REST method to PUT {} TWAS on asset {} for model {}",
+				updatedTWASList != null ? updatedTWASList.size() : 0, assetId, modelId);
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		//update each TWAS
+		model.getUpdater().updateTWASBulk(storeManager.getStore(), updatedTWASList);
+
+		//set a flag to show the user they have to re-run the risk level calculation
+		model.invalidateRiskLevels();
+
+		return new ResponseEntity<>("completed", HttpStatus.OK);
+	}
+
+	/**
 	 * Revert asserted TWAS for an asset
 	 *
 	 * @param modelId Webkey of the model
@@ -791,10 +942,11 @@ public class AssetController {
 	 * @param twas Trustworthiness Attribute Set object in the request body
 	 * @return reverted TWAS
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/revert-twas", method = RequestMethod.POST)
-	@ResponseBody
+	@PostMapping(value = "/models/{modelId}/assets/{assetId}/revert-twas")
 	public ResponseEntity<TrustworthinessAttributeSet> revertTwasForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody TrustworthinessAttributeSet twas) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to revert TWAS {} on asset {} for model {}", twas, assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -830,9 +982,10 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return Request response with a body containing a list of metadata pairs
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/{assetId}/meta")
 	public ResponseEntity<List<MetadataPair>> getMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId) {
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to get metadata pairs on asset {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -856,8 +1009,7 @@ public class AssetController {
 	 * @param metadataJson A JSON array, the request body, specifying a list of metadata pairs (e.g. "[{"key":"k1", "value":"v1"}]")
 	 * @return Request response with a body containing a list of assets
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/meta", method = RequestMethod.GET)
-	@ResponseBody
+	@GetMapping(value = "/models/{modelId}/assets/meta")
 	public ResponseEntity<Set<Asset>> getAssetsByMetadata(@PathVariable String modelId, @RequestParam String metadataJson) {
 
 		// NOTE: Unfortunately, we couldn't use the request body to specify the metadata pairs for the query as it is
@@ -866,6 +1018,7 @@ public class AssetController {
 		// couldn't get this to automatically map to a POJO as can be done for request body, so the parameter is a String
 		// which is deserialized 'manually' using Jackson
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to get assets with metadata {} in model {}", metadataJson.toString(),  modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
@@ -901,9 +1054,10 @@ public class AssetController {
 	 * @param assetId ID of the asset
 	 * @return Request response with a body containing a list of assets
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.DELETE)
-	@ResponseBody
+	@DeleteMapping(value = "/models/{modelId}/assets/{assetId}/meta")
 	public ResponseEntity<List<MetadataPair>> deleteMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId) {
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to delete metadata on asset {} in model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -931,10 +1085,11 @@ public class AssetController {
 	 * @param metadataPairs A list of metadata pairs (in the request body)
 	 * @return Request response with a body containing the resulting list of metadata pairs on the asset
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.PUT)
-	@ResponseBody
+	@PutMapping(value = "/models/{modelId}/assets/{assetId}/meta")
 	public ResponseEntity<List<MetadataPair>> replaceMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId,
 												@RequestBody List<MetadataPair> metadataPairs) {
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to replace metadata on asset {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);
@@ -964,10 +1119,11 @@ public class AssetController {
 	 * @param metadataPairs A list of metadata pairs (in the request body).
 	 * @return Request response with a body containing the resulting list of metadata pairs on the asset
 	 */
-	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.PATCH)
-	@ResponseBody
+	@PatchMapping(value = "/models/{modelId}/assets/{assetId}/meta")
 	public ResponseEntity<List<MetadataPair>> addMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId,
 													@RequestBody List<MetadataPair> metadataPairs) {
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
+		assetId = assetId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to add metadata on asset {} for model {}", assetId, modelId);
 
 		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.WRITE);

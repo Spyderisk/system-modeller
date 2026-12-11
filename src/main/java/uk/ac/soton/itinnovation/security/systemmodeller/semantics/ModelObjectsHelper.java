@@ -55,6 +55,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import uk.ac.soton.itinnovation.security.domainreasoner.IDomainReasoner;
+import uk.ac.soton.itinnovation.security.modelquerier.SystemModelQuerier;
 import uk.ac.soton.itinnovation.security.model.Level;
 import uk.ac.soton.itinnovation.security.model.domain.Control;
 import uk.ac.soton.itinnovation.security.model.system.Asset;
@@ -637,6 +638,21 @@ public class ModelObjectsHelper {
 		return model.getQuerier().getDomainEntityType(storeManager.getStore(), entity);
 	}
 
+	/**
+	 * Get the assets that are linked to an asset by a relation of a given type.
+	 *
+	 * @param asset the asset (only its URI is used)
+	 * @param model the model
+	 * @param relationLocalName the local name of the relation type in the domain model, e.g. "hasParameters"
+	 * @param assetIsFrom true if the asset is the source of the relation, false if it is the target
+	 * @return the related assets (empty if there are none). The assets are not fully populated: only the URI and label are set
+	 */
+	public List<Asset> getRelatedAssets(Asset asset, Model model, String relationLocalName, boolean assetIsFrom) {
+
+		String relationUri = SystemModelQuerier.PREFIX + "domain#" + relationLocalName;
+		return model.getQuerier().getRelatedSystemAssets(storeManager.getStore(), asset.getUri(), relationUri, assetIsFrom);
+	}
+
 	public Asset getAssetById(String assetId, Model model, boolean fullDetails) {
 
 		if (fullDetails) {
@@ -690,8 +706,7 @@ public class ModelObjectsHelper {
 	 * @return A map of the TWAS
 	 */
 	public Map<String, TrustworthinessAttributeSet> getAssetTwas(Asset asset, Model model) {
-		Map<String, TrustworthinessAttributeSet> twas = model.getQuerier().getTrustworthinessAttributeSetsForAssetURI(storeManager.getStore(), asset.getUri());
-		return twas;
+		return model.getQuerier().getTrustworthinessAttributeSetsForAssetURI(storeManager.getStore(), asset.getUri());
 	}
 
 	/**
@@ -702,13 +717,23 @@ public class ModelObjectsHelper {
 	 * @return A map of the control sets
 	 */
 	public Map<String, ControlSet> getAssetControlSets(Asset asset, Model model) {
-		Map<String, ControlSet> controlSets = model.getQuerier().getControlSets(storeManager.getStore(), asset.getUri(), null);
-		return controlSets;
+		return model.getQuerier().getControlSets(storeManager.getStore(), asset.getUri(), null);
+	}
+
+	/**
+	 * Returns misbehaviour sets for an asset from a model, without their causes and effects
+	 * (these need the threats of the whole model).
+	 *
+	 * @param asset The asset object
+	 * @param model The model object
+	 * @return A map of the misbehaviour sets
+	 */
+	public Map<String, MisbehaviourSet> getAssetMisbehaviourSets(Asset asset, Model model) {
+		return model.getQuerier().getMisbehaviourSets(storeManager.getStore(), asset.getUri(), null, false);
 	}
 
 	public Map<String, Control> getControls(Model model) {
-		Map<String, Control> controls = model.getQuerier().getControls(storeManager.getStore());
-		return controls;
+		return model.getQuerier().getControls(storeManager.getStore());
 	}
 
 	/**
@@ -777,8 +802,7 @@ public class ModelObjectsHelper {
 	 * @return map of asset IDs to URIs
 	 */
 	public Map<String, String> getAssetUrisForModel(Model model) {
-		Map<String, String> assetUris = this.getAssetURIsForModel(model);
-		return assetUris;
+		return this.getAssetURIsForModel(model);
 	}
 	
 	/**
@@ -812,9 +836,7 @@ public class ModelObjectsHelper {
 	 */
 	public AssetGroup getAssetGroupById(Model model, String groupId) {
 		Map<String, Asset> assets = getBasicAssetsMap(model);
-		AssetGroup assetGroup = model.getQuerier().getAssetGroupById(storeManager.getStore(), groupId, assets);
-		
-		return assetGroup;
+		return model.getQuerier().getAssetGroupById(storeManager.getStore(), groupId, assets);
 	}
 	
 	public Set<AssetGroup> getAssetGroups(Model model) {

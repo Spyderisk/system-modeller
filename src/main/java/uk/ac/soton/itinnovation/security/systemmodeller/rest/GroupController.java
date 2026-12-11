@@ -43,7 +43,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.model.system.Asset;
@@ -82,7 +81,6 @@ public class GroupController {
 	 * @return the AssetGroup instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups", method = RequestMethod.POST, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> addAssetGroupToModel(@PathVariable String modelId, @RequestBody AssetGroupDTO assetGroupDTO) {
 
 		logger.info("Called REST method to POST new asset group for model {}", modelId);
@@ -114,7 +112,6 @@ public class GroupController {
 	 * @return a list of model's AssetGroups
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Set<AssetGroupDTO>> getAssetGroups(@PathVariable String modelId) {
 
 		logger.info("Called REST method to GET groups for model {}", modelId);
@@ -143,7 +140,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/addAsset/{assetId}", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> addAssetToGroup(@PathVariable String modelId, @PathVariable String groupId, @PathVariable String assetId, @RequestBody Asset updatedAsset) {
 
 		logger.info("Called REST method to add asset {} at [{},{}] to asset group {} for model {}", assetId, updatedAsset.getIconX(), updatedAsset.getIconY(), groupId, modelId);
@@ -193,7 +189,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/removeAsset/{assetId}", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> removeAssetFromGroup(@PathVariable String modelId, @PathVariable String groupId, @PathVariable String assetId, @RequestBody Asset updatedAsset) {
 
 		logger.info("Called REST method to remove asset {} at [{},{}] from group {} for model {}", assetId, updatedAsset.getIconX(), updatedAsset.getIconY(), groupId, modelId);
@@ -243,7 +238,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/moveAsset/{assetId}/toGroup/{targetGroupId}", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<Map<String, AssetGroupDTO>> moveAssetGroup(@PathVariable String modelId, @PathVariable String groupId, @PathVariable String assetId, @PathVariable String targetGroupId, @RequestBody Asset updatedAsset) {
 
 		logger.info("Called REST method to move asset {} at [{},{}] from group {} to group {} for model {}", assetId, updatedAsset.getIconX(), updatedAsset.getIconY(), groupId, targetGroupId, modelId);
@@ -317,7 +311,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/location", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> updateGroupLocation(@PathVariable String modelId, @PathVariable String groupId, @RequestBody AssetGroupDTO updatedGroupDTO) {
 
 		logger.info("Called REST method to update location for group {}: for model {}", groupId, modelId);
@@ -340,7 +333,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/size", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> updateGroupSize(@PathVariable String modelId, @PathVariable String groupId, @RequestBody AssetGroupDTO updatedGroupDTO) {
 
 		logger.info("Called REST method to update size to [{},{}] for group {}: for model {}", updatedGroupDTO.getWidth(), updatedGroupDTO.getHeight(), groupId, modelId);
@@ -363,7 +355,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/expanded", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> updateGroupExpanded(@PathVariable String modelId, @PathVariable String groupId, @RequestBody AssetGroupDTO updatedGroupDTO) {
 
 		logger.info("Called REST method to update expanded to {} for group {}: for model {}", updatedGroupDTO.isExpanded(), groupId, modelId);
@@ -386,7 +377,6 @@ public class GroupController {
 	 * @return the updated AssetGroupDTO instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}/label", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<AssetGroupDTO> updateGroupLabel(@PathVariable String modelId, @PathVariable String groupId, @RequestBody AssetGroupDTO updatedGroupDTO) {
 
 		logger.info("Called REST method to update label to {} for group {}: for model {}", updatedGroupDTO.getLabel(), groupId, modelId);
@@ -409,7 +399,6 @@ public class GroupController {
 	 * @return DeleteGroupResponse includes group id deleted and any assets, relations that were also deleted
 	 */
 	@RequestMapping(value = "/models/{modelId}/assetGroups/{groupId}", method = RequestMethod.DELETE)
-	@ResponseBody
 	public ResponseEntity<DeleteGroupResponse> deleteGroupInModel(@PathVariable String modelId, @PathVariable String groupId,
 												@RequestParam(defaultValue = "false") boolean deleteAssets) {
 
