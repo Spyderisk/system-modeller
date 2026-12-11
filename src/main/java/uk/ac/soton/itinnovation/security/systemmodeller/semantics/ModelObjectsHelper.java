@@ -706,8 +706,7 @@ public class ModelObjectsHelper {
 	 * @return A map of the TWAS
 	 */
 	public Map<String, TrustworthinessAttributeSet> getAssetTwas(Asset asset, Model model) {
-		Map<String, TrustworthinessAttributeSet> twas = model.getQuerier().getTrustworthinessAttributeSetsForAssetURI(storeManager.getStore(), asset.getUri());
-		return twas;
+		return model.getQuerier().getTrustworthinessAttributeSetsForAssetURI(storeManager.getStore(), asset.getUri());
 	}
 
 	/**
@@ -718,8 +717,7 @@ public class ModelObjectsHelper {
 	 * @return A map of the control sets
 	 */
 	public Map<String, ControlSet> getAssetControlSets(Asset asset, Model model) {
-		Map<String, ControlSet> controlSets = model.getQuerier().getControlSets(storeManager.getStore(), asset.getUri(), null);
-		return controlSets;
+		return model.getQuerier().getControlSets(storeManager.getStore(), asset.getUri(), null);
 	}
 
 	/**
@@ -731,13 +729,11 @@ public class ModelObjectsHelper {
 	 * @return A map of the misbehaviour sets
 	 */
 	public Map<String, MisbehaviourSet> getAssetMisbehaviourSets(Asset asset, Model model) {
-		Map<String, MisbehaviourSet> misbehaviourSets = model.getQuerier().getMisbehaviourSets(storeManager.getStore(), asset.getUri(), null, false);
-		return misbehaviourSets;
+		return = model.getQuerier().getMisbehaviourSets(storeManager.getStore(), asset.getUri(), null, false);
 	}
 
 	public Map<String, Control> getControls(Model model) {
-		Map<String, Control> controls = model.getQuerier().getControls(storeManager.getStore());
-		return controls;
+		return model.getQuerier().getControls(storeManager.getStore());
 	}
 
 	/**
@@ -806,8 +802,7 @@ public class ModelObjectsHelper {
 	 * @return map of asset IDs to URIs
 	 */
 	public Map<String, String> getAssetUrisForModel(Model model) {
-		Map<String, String> assetUris = this.getAssetURIsForModel(model);
-		return assetUris;
+		return this.getAssetURIsForModel(model);
 	}
 	
 	/**
@@ -841,9 +836,7 @@ public class ModelObjectsHelper {
 	 */
 	public AssetGroup getAssetGroupById(Model model, String groupId) {
 		Map<String, Asset> assets = getBasicAssetsMap(model);
-		AssetGroup assetGroup = model.getQuerier().getAssetGroupById(storeManager.getStore(), groupId, assets);
-		
-		return assetGroup;
+		return model.getQuerier().getAssetGroupById(storeManager.getStore(), groupId, assets);
 	}
 	
 	public Set<AssetGroup> getAssetGroups(Model model) {
