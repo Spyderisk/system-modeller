@@ -29,6 +29,7 @@ import static java.util.stream.Collectors.toList;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.iterableWithSize;
 import static org.hamcrest.Matchers.not;
@@ -498,6 +499,123 @@ public class AssetControllerTest extends CommonTestSetup{
 			filter(userSession).
 		when().
 			get("/models/testModel/assets/notAnAssetID/type").
+		then().
+			assertThat().statusCode(HttpStatus.SC_NOT_FOUND);
+	}
+
+	private static final String RELATION_PARAM = "relation";
+	private static final String ENDPOINT_PARAM = "endpoint";
+	private static final String HOSTS = "hosts";
+	//the FixedHost of model 3
+	private static final String HOST_RELATED_URL = "/models/testModel/assets/3e77c20d/related";
+
+	/**
+	 * Test getting the assets related to an asset by a relation, at both ends of the relation
+	 * Model 3 has exactly one relation: FixedHost 5c6848a5 (ID 3e77c20d) hosts Process 601f0f2d
+	 */
+	@Test
+	public void testGetRelatedAssets() {
+		switchToSystemModel(3);
+
+		String hostUri = "http://it-innovation.soton.ac.uk/ontologies/trustworthiness/system#5c6848a5";
+		String processUri = "http://it-innovation.soton.ac.uk/ontologies/trustworthiness/system#601f0f2d";
+		String processId = querier.getSystemAsset(testHelper.getStore(), processUri).getID();
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, HOSTS).
+			queryParam(ENDPOINT_PARAM, "to").
+		when().
+			get(HOST_RELATED_URL).
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("$", hasSize(1)).
+			and().
+			assertThat().body("[0].uri", is(processUri)).
+			and().
+			assertThat().body("[0].id", is(processId));
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, HOSTS).
+			queryParam(ENDPOINT_PARAM, "from").
+		when().
+			get("/models/testModel/assets/" + processId + "/related").
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("$", hasSize(1)).
+			and().
+			assertThat().body("[0].uri", is(hostUri));
+	}
+
+	/**
+	 * Test getting related assets when there are none: wrong end of the relation, or a relation the asset doesn't have
+	 * Asserts OK 200 status and an empty list
+	 */
+	@Test
+	public void testGetRelatedAssetsNone() {
+		switchToSystemModel(3);
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, HOSTS).
+			queryParam(ENDPOINT_PARAM, "from").
+		when().
+			get(HOST_RELATED_URL).
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("$", hasSize(0));
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, "hasParameters").
+			queryParam(ENDPOINT_PARAM, "to").
+		when().
+			get(HOST_RELATED_URL).
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("$", hasSize(0));
+	}
+
+	/**
+	 * Test getting related assets with invalid arguments
+	 * Asserts BAD REQUEST 400 for an invalid endpoint, NOT FOUND 404 for an invalid asset,
+	 * and that a malformed relation name (SPARQL injection attempt) just matches nothing
+	 */
+	@Test
+	public void testGetRelatedAssetsInvalid() {
+		switchToSystemModel(3);
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, HOSTS).
+			queryParam(ENDPOINT_PARAM, "sideways").
+		when().
+			get(HOST_RELATED_URL).
+		then().
+			assertThat().statusCode(HttpStatus.SC_BAD_REQUEST);
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, "hosts> . ?x ?y ?z . <x").
+			queryParam(ENDPOINT_PARAM, "to").
+		when().
+			get(HOST_RELATED_URL).
+		then().
+			assertThat().statusCode(HttpStatus.SC_OK).
+			and().
+			assertThat().body("$", hasSize(0));
+
+		given().
+			filter(userSession).
+			queryParam(RELATION_PARAM, HOSTS).
+			queryParam(ENDPOINT_PARAM, "to").
+		when().
+			get("/models/testModel/assets/notAnAssetID/related").
 		then().
 			assertThat().statusCode(HttpStatus.SC_NOT_FOUND);
 	}
