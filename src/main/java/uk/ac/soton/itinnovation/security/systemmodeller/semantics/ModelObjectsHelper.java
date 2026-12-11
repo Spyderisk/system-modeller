@@ -729,7 +729,7 @@ public class ModelObjectsHelper {
 	 * @return A map of the misbehaviour sets
 	 */
 	public Map<String, MisbehaviourSet> getAssetMisbehaviourSets(Asset asset, Model model) {
-		return = model.getQuerier().getMisbehaviourSets(storeManager.getStore(), asset.getUri(), null, false);
+		return model.getQuerier().getMisbehaviourSets(storeManager.getStore(), asset.getUri(), null, false);
 	}
 
 	public Map<String, Control> getControls(Model model) {
