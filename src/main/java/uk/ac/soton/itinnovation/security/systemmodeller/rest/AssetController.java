@@ -327,6 +327,8 @@ public class AssetController {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		assetId = assetId.replaceAll(PARAM_REGEX, "_");
+		relation = relation.replaceAll(PARAM_REGEX, "_");
+		endpoint = endpoint.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to GET assets related to asset {} by {} ({} end) for model {}", assetId, relation, endpoint, modelId);
 
 		if (!endpoint.equals("to") && !endpoint.equals("from")) {

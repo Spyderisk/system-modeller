@@ -74,6 +74,9 @@ public class ThreatController {
 	@Autowired
 	private SecureUrlHelper secureUrlHelper;
 
+	//Regex for fixing security vulnerability
+	private static final String PARAM_REGEX = "[\n\r]";
+
 	/**
 	 *  Find the list of threats available for the model.
 	 *
@@ -223,6 +226,7 @@ public class ThreatController {
 	public ResponseEntity<String> updateMisbehaviourImpactBulk(@PathVariable String modelId,
 			@RequestBody List<MisbehaviourSet> updatedMisbehaviours) {
 
+		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		logger.info("Called REST method to PUT impact on {} misbehaviours in model {}",
 				updatedMisbehaviours != null ? updatedMisbehaviours.size() : 0, modelId);
 
