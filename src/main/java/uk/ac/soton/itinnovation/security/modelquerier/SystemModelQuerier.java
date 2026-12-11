@@ -737,10 +737,10 @@ public class SystemModelQuerier extends AModelQuerier {
 				"    ?to a ?toClass .\r\n" + 
 				"    ?from ?type ?to .\r\n" + 
 				"    GRAPH ?g {\r\n" + 
-				"    	?from ?type ?to .\r\n" + 
+				"        ?from ?type ?to .\r\n" + 
 				"    }\r\n" + 
 				"    GRAPH <%s> {\r\n" + 
-				"    	?type a owl:ObjectProperty\r\n" + 
+				"        ?type a owl:ObjectProperty\r\n" + 
 				"    }\r\n" + 
 				"    ?type rdfs:subPropertyOf* ?supertype .\r\n" + 
 				"    OPTIONAL { ?type core:hidden ?hiddenB }\r\n" + 
@@ -748,24 +748,24 @@ public class SystemModelQuerier extends AModelQuerier {
 				(type != null ? "    FILTER(?type=<" + SparqlHelper.escapeURI(type) + ">)\n" : "") +
 				"    OPTIONAL {?type rdfs:label ?label}\r\n" + 
 				"    OPTIONAL {\r\n" + 
-				"    	?cc a core:CardinalityConstraint .\r\n" +
-				"    	?cc core:linksTo ?to .\r\n" + 
-				"    	?cc core:linksFrom ?from .\r\n" + 
-				"    	?cc core:linkType ?type .\r\n" + 
-				"    	OPTIONAL {\r\n" +
-				"    		GRAPH <%s> {\r\n" +
-				"    			?cc core:sourceCardinality ?scarda .\r\n" + 
-				"    			?cc core:targetCardinality ?tcarda .\r\n" + 
-				"    		}\r\n" + 
-				"    	}\r\n" +
-				"    	OPTIONAL {\r\n" +
-				"    		GRAPH <%s> {\r\n" +
-				"    			?cc core:sourceCardinality ?scardi .\r\n" + 
-				"    			?cc core:targetCardinality ?tcardi .\r\n" + 
-				"    		}\r\n" + 
-				"    	}\r\n" +
-				//"    	BIND(IF(BOUND(?scardi), ?scardi, ?scarda) AS ?scard) .\r\n" +
-				//"    	BIND(IF(BOUND(?tcardi), ?tcardi, ?tcarda) AS ?tcard) .\r\n" +
+				"        ?cc a core:CardinalityConstraint .\r\n" +
+				"        ?cc core:linksTo ?to .\r\n" + 
+				"        ?cc core:linksFrom ?from .\r\n" + 
+				"        ?cc core:linkType ?type .\r\n" + 
+				"        OPTIONAL {\r\n" +
+				"            GRAPH <%s> {\r\n" +
+				"                ?cc core:sourceCardinality ?scarda .\r\n" + 
+				"                ?cc core:targetCardinality ?tcarda .\r\n" + 
+				"            }\r\n" + 
+				"        }\r\n" +
+				"        OPTIONAL {\r\n" +
+				"            GRAPH <%s> {\r\n" +
+				"                ?cc core:sourceCardinality ?scardi .\r\n" + 
+				"                ?cc core:targetCardinality ?tcardi .\r\n" + 
+				"            }\r\n" + 
+				"        }\r\n" +
+				//"      BIND(IF(BOUND(?scardi), ?scardi, ?scarda) AS ?scard) .\r\n" +
+				//"      BIND(IF(BOUND(?tcardi), ?tcardi, ?tcarda) AS ?tcard) .\r\n" +
 				"    }\r\n" + 
 				"}", model.getGraph("domain"), model.getGraph("system"), model.getGraph("system-inf"));
 		rows = store.translateSelectResult(store.querySelect(sparql,

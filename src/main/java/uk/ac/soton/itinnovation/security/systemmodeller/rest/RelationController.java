@@ -38,7 +38,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.model.system.Asset;
@@ -77,7 +76,6 @@ public class RelationController {
 	 * @throws java.rmi.UnexpectedException
 	 */
 	@RequestMapping(value = "/models/{modelId}/relations", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Set<Relation>> listModelRelations(@PathVariable String modelId) throws UnexpectedException {
 
 		logger.info("Called REST method to GET relations for model {}", modelId);
@@ -97,7 +95,6 @@ public class RelationController {
 	 * @throws java.rmi.UnexpectedException
 	 */
 	@RequestMapping(value = "/models/{modelId}/relations", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<CreateRelationResponse> createRelation(@PathVariable String modelId, @RequestBody Relation newRel) throws UnexpectedException {
 
 		logger.info("Called REST method to POST relation {} for model {}", newRel, modelId);
@@ -142,7 +139,6 @@ public class RelationController {
 	 * @return the relation contained in the model
 	 */
 	@RequestMapping(value = "/models/{modelId}/relations/{relationId}", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Relation> getRelation(@PathVariable String modelId, @PathVariable String relationId) {
 
 		logger.info("Called REST method to GET relation {} for model {}", relationId, modelId);
@@ -168,7 +164,6 @@ public class RelationController {
 	 * @throws java.rmi.UnexpectedException
 	 */
 	@RequestMapping(value = "/models/{modelId}/relations/{relationId}", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<Relation> updateRelation(@PathVariable String modelId, @PathVariable String relationId, @RequestBody Relation relationUpdate) throws UnexpectedException {
 
 		logger.info("Called REST method to PUT relation {}:{} for model {}", relationId, relationUpdate, modelId);
@@ -274,7 +269,6 @@ public class RelationController {
 	 * @return a JSON object describing the RelationUi with the given relation id
 	 */
 	@RequestMapping(value = "/models/{modelId}/relations/{relationId}", method = RequestMethod.DELETE)
-	@ResponseBody
 	public ResponseEntity<DeleteRelationResponse> deleteRelationInModel(@PathVariable String modelId, @PathVariable String relationId) {
 
 		logger.info("Called REST method to DELETE relation {} for model {}", relationId, modelId);

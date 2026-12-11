@@ -46,7 +46,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.model.system.Asset;
@@ -102,7 +101,6 @@ public class AssetController {
 	 * @return a list of models' assets owned by the user
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Set<Asset>> getAssets(@PathVariable String modelId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -130,7 +128,6 @@ public class AssetController {
 	 * @return the Asset instance
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets", method = RequestMethod.POST, produces = MediaType.APPLICATION_JSON_UTF8_VALUE)
-	@ResponseBody
 	public ResponseEntity<CreateAssetResponse> addAssetToModel(@PathVariable String modelId, @RequestBody Asset asset) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -160,7 +157,6 @@ public class AssetController {
 	 * @return an Asset object (as JSON) describing the asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Asset> getAssetInModel(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -189,7 +185,6 @@ public class AssetController {
 	 * @return a map of the TWAS data
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/twas", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Map<String, TrustworthinessAttributeSet>> getAssetTwas(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -224,7 +219,6 @@ public class AssetController {
 	 * @return A map of the control sets
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/controlsets", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Map<String, ControlSet>> getAssetControlSets(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -260,7 +254,6 @@ public class AssetController {
 	 * @return A map of the misbehaviour sets
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/misbehaviours", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Map<String, MisbehaviourSet>> getAssetMisbehaviourSets(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -290,7 +283,6 @@ public class AssetController {
 	 * @return an asset object with only its URI and type set
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/type", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Asset> getAssetType(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -321,7 +313,6 @@ public class AssetController {
 	 * @return the related assets (possibly none or several). The assets are not fully populated: only the URI and label are set (the ID is derived from the URI)
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/related", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<List<Asset>> getRelatedAssets(@PathVariable String modelId, @PathVariable String assetId,
 			@RequestParam String relation, @RequestParam String endpoint) {
 
@@ -360,7 +351,6 @@ public class AssetController {
 	 * @return status message response object
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/location", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateAssetLocation(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset updatedAsset) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -397,7 +387,6 @@ public class AssetController {
 	 * @return status message response object
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/updateLocations", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateAssetsLocations(@PathVariable String modelId,
 												   @RequestBody AssetArrayDTO assetArrayDTO) {
 
@@ -422,7 +411,6 @@ public class AssetController {
 	 * @return an UpdateAsset JSON object describing the updated Asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/label", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<UpdateAsset> updateAssetLabel(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -484,7 +472,6 @@ public class AssetController {
 	 * @return a JSON object describing the AssetUi with the given asset id
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/type", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<UpdateAssetResponse> updateAssetType(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -561,7 +548,6 @@ public class AssetController {
 	 * @return a JSON object describing the AssetUi with the given asset id
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/cardinality", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<UpdateAssetResponse> updateAssetInModel(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -628,7 +614,6 @@ public class AssetController {
 	 * @return status message response object
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/population", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateAssetPopulation(@PathVariable String modelId, @PathVariable String assetId, @RequestBody Asset assetUpdateRequest) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -671,7 +656,6 @@ public class AssetController {
 	 * @return a JSON object describing the Asset with the given asset ID
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}", method = RequestMethod.DELETE)
-	@ResponseBody
 	public ResponseEntity<DeleteAssetResponse> deleteAssetInModel(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -731,7 +715,6 @@ public class AssetController {
 	 * @return a JSON object describing the controls and threats for a given asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/controls_and_threats", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<ControlsAndThreatsResponse> getControlsAndThreatsForAsset(@PathVariable String modelId, @PathVariable String assetId) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -773,7 +756,6 @@ public class AssetController {
 	 * @return updated control URIs
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/control", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<UpdateControlsResponse> updateControlForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody ControlSet updatedControl) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -815,7 +797,6 @@ public class AssetController {
 	 * @return updated ControlSet
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/revert-control-coverage", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<ControlSet> revertCoverageForControl(@PathVariable String modelId, @PathVariable String assetId, @RequestBody ControlSet controlSet) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -856,7 +837,6 @@ public class AssetController {
 	 * @return status message response object
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/controls", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<UpdateControlsResponse> updateControls(@PathVariable String modelId, @RequestBody UpdateControlsRequest updateControlsRequest) {
 
 		boolean proposed = updateControlsRequest.isProposed();
@@ -891,7 +871,6 @@ public class AssetController {
 	 * @return updated TWAS
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/twas", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateTwasForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody TrustworthinessAttributeSet updatedTWAS) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -927,7 +906,6 @@ public class AssetController {
 	 * @return completed
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/twas/bulk", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateTwasForAssetBulk(@PathVariable String modelId, @PathVariable String assetId,
 			@RequestBody List<TrustworthinessAttributeSet> updatedTWASList) {
 
@@ -963,7 +941,6 @@ public class AssetController {
 	 * @return reverted TWAS
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/revert-twas", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<TrustworthinessAttributeSet> revertTwasForAsset(@PathVariable String modelId, @PathVariable String assetId, @RequestBody TrustworthinessAttributeSet twas) {
 
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -1004,7 +981,6 @@ public class AssetController {
 	 * @return Request response with a body containing a list of metadata pairs
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<List<MetadataPair>> getMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId) {
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		assetId = assetId.replaceAll(PARAM_REGEX, "_");
@@ -1032,7 +1008,6 @@ public class AssetController {
 	 * @return Request response with a body containing a list of assets
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/meta", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Set<Asset>> getAssetsByMetadata(@PathVariable String modelId, @RequestParam String metadataJson) {
 
 		// NOTE: Unfortunately, we couldn't use the request body to specify the metadata pairs for the query as it is
@@ -1078,7 +1053,6 @@ public class AssetController {
 	 * @return Request response with a body containing a list of assets
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.DELETE)
-	@ResponseBody
 	public ResponseEntity<List<MetadataPair>> deleteMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId) {
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
 		assetId = assetId.replaceAll(PARAM_REGEX, "_");
@@ -1110,7 +1084,6 @@ public class AssetController {
 	 * @return Request response with a body containing the resulting list of metadata pairs on the asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<List<MetadataPair>> replaceMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId,
 												@RequestBody List<MetadataPair> metadataPairs) {
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");
@@ -1145,7 +1118,6 @@ public class AssetController {
 	 * @return Request response with a body containing the resulting list of metadata pairs on the asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/meta", method = RequestMethod.PATCH)
-	@ResponseBody
 	public ResponseEntity<List<MetadataPair>> addMetadataOnAsset(@PathVariable String modelId, @PathVariable String assetId,
 													@RequestBody List<MetadataPair> metadataPairs) {
 		modelId = modelId.replaceAll(PARAM_REGEX, "_");

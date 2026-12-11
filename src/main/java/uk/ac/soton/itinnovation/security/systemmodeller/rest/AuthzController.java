@@ -34,7 +34,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.systemmodeller.auth.KeycloakAdminClient;
@@ -63,7 +62,6 @@ public class AuthzController {
 	 * @return an AuthzDTO object containing webkeys and access control lists
 	 */
 	@RequestMapping(value = "/models/{modelId}/authz", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<AuthzDTO> getAuthz(@PathVariable String modelId) {
 
 		logger.info("Called REST method to GET authz for model {}", modelId);
@@ -87,7 +85,6 @@ public class AuthzController {
 	 * @return status message response object
 	 */
 	@RequestMapping(value = "/models/{modelId}/authz", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateAuthz(@PathVariable String modelId, @RequestBody AuthzDTO updatedAuthz) {
 
 		logger.info("Called REST method to update authz for model {}", modelId);

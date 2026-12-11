@@ -121,7 +121,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to check if graph %s exists", graph);		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -154,7 +153,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to copy triples from graph <%s> into graph <%s>", from, to);		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -170,7 +168,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to create graph %s", graph);		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -201,7 +198,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 			dataset.abort();
 			String message = clearDefault ? "Default graph cannot be cleared" : 
 				String.format("Graph <%s> cannot be cleared", graph);		
-			logger.error(message, graph, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -258,7 +254,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to count triples in graph(s)");		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -290,7 +285,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to get graphs.");		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -329,7 +323,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to get sizes.");		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -368,7 +361,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 			dataset.abort();
 			String queryString = qexec != null? qexec.getQuery().serialize(Syntax.syntaxSPARQL) : sparql;
 			String message = String.format("Could not execute query\n%s\n against graph(s) %s", queryString, graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			TDB.getContext().set(TDB.symUnionDefaultGraph, false);
@@ -391,7 +383,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 			dataset.abort();
 			String queryString = qexec != null? qexec.getQuery().serialize(Syntax.syntaxSPARQL) : sparql;
 			String message = String.format("Could not execute query\n%s\n against graph(s) %s", queryString, graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			TDB.getContext().set(TDB.symUnionDefaultGraph, false);
@@ -413,7 +404,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 			dataset.abort();
 			String message = String.format("Could not execute query\n%s\n against graph(s) %s", 
 					qexec != null? qexec.getQuery().serialize(Syntax.syntaxSPARQL) : sparql, graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			TDB.getContext().set(TDB.symUnionDefaultGraph, false);
@@ -452,7 +442,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not execute update %s against graph(s) %s", getSPARQLPrefixes() + sparql, Arrays.toString(graph));
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -489,7 +478,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not execute update %s in graph %s", getSPARQLPrefixes() + sparql, graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -531,7 +519,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not execute batch of %d updates against graph(s) %s", sparqls.size(), Arrays.toString(graph));
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -675,7 +662,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (IOException ex) {
 			String message = String.format("Could not decompress %s", compressed);
 			RuntimeException exception = new RuntimeException(message);
-			logger.error(message, ex);
 			exception.initCause(ex);
 			throw exception;
 		}
@@ -697,8 +683,7 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (IOException e) {
 			logger.error("Could not determine if file at path {} was compressed.", path, e);
 		}
-		
-		
+
 		return mimeType == null? false : (mimeType.contains("gzip"));
 	}
 
@@ -901,7 +886,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 				}
 			} catch (IOException e) {
 				String message = String.format("Could not load <%s> into store", path);
-				logger.error(message, e);
 				throw new RuntimeException(message, e);
 			}
 		}
@@ -916,7 +900,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 				action.load(stream);
 			} catch (IOException e) {
 				String message = "Failed to close input stream";
-				logger.error(message, e);
 				throw new RuntimeException(message, e);
 			}
 		}
@@ -935,7 +918,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not load input stream into graph <%s>", graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -1032,7 +1014,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (RuntimeException e) {
 			dataset.abort();
 			String message = String.format("Failed to export graphs to format %s", format);		
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -1058,7 +1039,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 			logger.info("Saved data in {}compressed file {}", compressed?"":"un", file.getAbsolutePath());
 		} catch (IOException e) {	
 			String message = String.format("Could not write data to %scompressed file %s", compressed?"":"un", file.getAbsolutePath());
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			if(writer != null){
@@ -1097,7 +1077,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not add model to graph <%s>", graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();
@@ -1131,7 +1110,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		} catch (Exception e) {
 			dataset.abort();
 			String message = String.format("Could not add model (size %s) to graph <%s>", modelSize, graph);
-			logger.error(message, e);
 			throw new RuntimeException(message, e);
 		} finally {
 			closeTransaction();

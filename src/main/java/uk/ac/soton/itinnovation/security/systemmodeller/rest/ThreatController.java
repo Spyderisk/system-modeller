@@ -42,7 +42,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import uk.ac.soton.itinnovation.security.model.domain.Control;
@@ -85,7 +84,6 @@ public class ThreatController {
 	 * @return a list of models' threats owned by the user
 	 */
 	@RequestMapping(value = "/models/{modelId}/threats", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Set<ThreatDTO>> getThreats(@PathVariable String modelId, @RequestParam(required = false) boolean cached) {
 
 		logger.info("Called REST method to GET threats for model {}", modelId);
@@ -124,7 +122,6 @@ public class ThreatController {
 	 * @return a JSON object describing the Threat with the given threat id
 	 */
 	@RequestMapping(value = "/models/{modelId}/threats/{threatId}", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<ThreatDTO> getThreatInModel(@PathVariable String modelId, @PathVariable String threatId) {
 
 		logger.info("Called REST method to GET threat {} for model {}", threatId, modelId);
@@ -153,7 +150,6 @@ public class ThreatController {
 	 * @return a JSON object describing the updated controls and threats for a given asset
 	 */
 	@RequestMapping(value = "/models/{modelId}/threats/{threatId}/accept", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<ThreatDTO> acceptThreat(@PathVariable String modelId, @PathVariable String threatId, @RequestBody Threat updatedThreat) {
 
 		logger.info("Called REST method to POST acceptance justification {} on threat <{}> for model {}",
@@ -193,7 +189,6 @@ public class ThreatController {
 	 * @return a JSON object describing updated misbehaviour impact
 	 */
 	@RequestMapping(value = "/models/{modelId}/misbehaviours/{misbehaviourId}/impact", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateMisbehaviourImpact(@PathVariable String modelId, @PathVariable String misbehaviourId,
 			@RequestBody MisbehaviourSet updatedMisbehaviour) {
 
@@ -222,7 +217,6 @@ public class ThreatController {
 	 * @return completed
 	 */
 	@RequestMapping(value = "/models/{modelId}/misbehaviours/impact/bulk", method = RequestMethod.PUT)
-	@ResponseBody
 	public ResponseEntity<String> updateMisbehaviourImpactBulk(@PathVariable String modelId,
 			@RequestBody List<MisbehaviourSet> updatedMisbehaviours) {
 
@@ -249,7 +243,6 @@ public class ThreatController {
 	 * @return updated misbehaviour containing reverted impact level
 	 */
 	@RequestMapping(value = "/models/{modelId}/misbehaviours/{misbehaviourId}/revert-impact", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<MisbehaviourSet> revertMisbehaviourImpact(@PathVariable String modelId, @PathVariable String misbehaviourId,
 			@RequestBody MisbehaviourSet misbehaviour) {
 
@@ -283,7 +276,6 @@ public class ThreatController {
 	 * @return map of control sets
 	 */
 	@RequestMapping(value = "/models/{modelId}/controlsets", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Map<String, ControlSet>> getControlSets(@PathVariable String modelId) {
 
 		logger.info("Called REST method to GET control sets for model {}", modelId);
@@ -302,7 +294,6 @@ public class ThreatController {
 	 * @return a list of controls
 	 */
 	@RequestMapping(value = "/models/{modelId}/controls", method = RequestMethod.GET)
-	@ResponseBody
 	public ResponseEntity<Map<String, Control>> getControls(@PathVariable String modelId) {
 
 		logger.info("Called REST method to GET controls for model {}", modelId);
