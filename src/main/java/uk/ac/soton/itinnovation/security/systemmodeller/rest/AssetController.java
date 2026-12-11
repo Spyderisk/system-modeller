@@ -311,6 +311,43 @@ public class AssetController {
 	}
 
 	/**
+	 * Get the assets that are linked to a given asset by a relation of a given type.
+	 *
+	 * @param modelId Webkey of the model
+	 * @param assetId ID of the asset
+	 * @param relation local name of the relation type in the domain model, e.g. "hasParameters"
+	 * @param endpoint "to" if the related assets are the targets of the relation (the given asset is its source),
+	 *                 "from" if the related assets are the sources of the relation (the given asset is its target)
+	 * @return the related assets (possibly none or several). The assets are not fully populated: only the URI and label are set (the ID is derived from the URI)
+	 */
+	@RequestMapping(value = "/models/{modelId}/assets/{assetId}/related", method = RequestMethod.GET)
+	@ResponseBody
+	public ResponseEntity<List<Asset>> getRelatedAssets(@PathVariable String modelId, @PathVariable String assetId,
+			@RequestParam String relation, @RequestParam String endpoint) {
+
+		logger.info("Called REST method to GET assets related to asset {} by {} ({} end) for model {}", assetId, relation, endpoint, modelId);
+
+		if (!endpoint.equals("to") && !endpoint.equals("from")) {
+			throw new BadRequestErrorException("Invalid endpoint (must be 'to' or 'from'): " + endpoint);
+		}
+
+		final Model model = secureUrlHelper.getModelFromUrlThrowingException(modelId, WebKeyRole.READ);
+
+		// look up asset by ID
+		Asset asset = modelHelper.getAssetById(assetId, model, false); //no need to get full details here
+		if (asset == null) {
+			logger.error("Unknown asset '{}' for model [{}] {}", assetId, model.getId(), model.getName());
+			throw new AssetInvalidException();
+		}
+
+		// the asset is the source of the relation if the related assets are at the "to" end
+		List<Asset> related = modelHelper.getRelatedAssets(asset, model, relation, endpoint.equals("to"));
+		logger.info("Returning {} related assets", related.size());
+
+		return ResponseEntity.status(HttpStatus.OK).body(related);
+	}
+
+	/**
 	 * Update location for an asset.
 	 *
 	 * @param modelId Webkey of the model
