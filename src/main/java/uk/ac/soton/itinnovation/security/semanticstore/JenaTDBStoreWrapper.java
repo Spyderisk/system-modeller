@@ -557,6 +557,46 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 	}
 
 	/**
+	 * Executes several updates in a single write transaction, all or nothing. Graphs have the same meaning as in
+	 * {@link #update(String, String...)}.
+	 */
+	@Override
+	public void updateBatch(List<String> sparqls, String... graph) {
+		if (graph == null) {
+			throw new IllegalArgumentException("'null' not a valid graph.");
+		}
+		if (sparqls == null) {
+			throw new IllegalArgumentException("'null' not a valid sparql query.");
+		}
+		if (sparqls.isEmpty()) {
+			return;
+		}
+
+		openTransaction(ReadWrite.WRITE);
+		try {
+			for (String sparql : sparqls) {
+				if (sparql == null) {
+					throw new IllegalArgumentException("'null' not a valid sparql query.");
+				}
+				String sparqlG = addGraphsToSparql(sparql, SparqlType.UPDATE, graph);
+				UpdateRequest update = UpdateFactory.create(getSPARQLPrefixes() + sparqlG, Syntax.syntaxARQ);
+				logger.debug("{}", update);
+
+				UpdateAction.execute(update, dataset);
+			}
+			logger.debug("Batch of {} updates executed against graph(s) {}", sparqls.size(), Arrays.toString(graph));
+			commitTransaction();
+		} catch (Exception e) {
+			dataset.abort();
+			String message = String.format("Could not execute batch of %d updates against graph(s) %s", sparqls.size(), Arrays.toString(graph));
+			logger.error(message, e);
+			throw new RuntimeException(message, e);
+		} finally {
+			closeTransaction();
+		}
+	}
+
+	/**
 	 * Detects changes of the default graph only. Used for updates that run on a single graph, where
 	 * anything that happens in other (named) graphs happens in a temporary dataset and is thrown away.
 	 */
@@ -588,55 +628,6 @@ public class JenaTDBStoreWrapper extends AStoreWrapper {
 		@Override
 		public void reset() {
 			changed = false;
-		}
-	}
-
-	/**
-	 * Executes several updates in a single write transaction, all or nothing.
-	 */
-	@Override
-	public void updateBatch(List<String> sparqls, String... graph) {
-		if (graph == null) {
-			throw new IllegalArgumentException("'null' not a valid graph.");
-		}
-		if (sparqls == null) {
-			throw new IllegalArgumentException("'null' not a valid sparql query.");
-		}
-		if (sparqls.isEmpty()) {
-			return;
-		}
-
-		RuntimeException exceptionToThrow = null;
-
-		openTransaction(ReadWrite.WRITE);
-		try {
-			for (String sparql : sparqls) {
-				if (sparql == null) {
-					throw new IllegalArgumentException("'null' not a valid sparql query.");
-				}
-				String sparqlG = addGraphsToSparql(sparql, SparqlType.UPDATE, graph);
-				UpdateRequest update = UpdateFactory.create(getSPARQLPrefixes() + sparqlG, Syntax.syntaxARQ);
-				logger.debug("{}", update.toString());
-
-				if (graph.length == 1) {
-					UpdateAction.execute(update, dataset.getNamedModel(graph[0]));
-				} else {
-					UpdateAction.execute(update, dataset);
-				}
-			}
-			commitTransaction();
-			logger.info("Batch of {} updates executed against graph(s) {}", sparqls.size(), graph);
-		} catch (Exception e) {
-			dataset.abort();
-			String message = String.format("Could not execute batch of %d updates against graph(s) %s", sparqls.size(), String.join(", ", graph));
-			logger.error(message, e);
-			exceptionToThrow = new RuntimeException(message);
-			exceptionToThrow.initCause(e);
-		} finally {
-			closeTransaction();
-			if (exceptionToThrow != null) {
-				throw exceptionToThrow;
-			}
 		}
 	}
 

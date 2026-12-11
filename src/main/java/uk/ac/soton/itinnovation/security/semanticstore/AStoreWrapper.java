@@ -184,6 +184,7 @@ public abstract class AStoreWrapper implements IStoreWrapper {
 		return false;
 	}
 
+	@Override
 	public boolean updateInGraph(String sparql, String graph) {
 		logger.error("UPDATEs in a graph not currently supported for store of type {}", this.getClass());
 		return false;
