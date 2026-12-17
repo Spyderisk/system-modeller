@@ -35,6 +35,7 @@ import static org.hamcrest.Matchers.iterableWithSize;
 import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
@@ -473,7 +474,7 @@ public class AssetControllerTest extends CommonTestSetup{
 
 		String assetUri = "http://it-innovation.soton.ac.uk/ontologies/trustworthiness/system#5c6848a5";
 		String expectedType = querier.getSystemAsset(testHelper.getStore(), assetUri).getType();
-		assertTrue(expectedType != null);
+		assertNotNull(expectedType);
 
 		given().
 			filter(userSession).
