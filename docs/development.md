@@ -281,7 +281,7 @@ are also supported. To use a different version, update the keycloak service in
 ### Maintaining backwards compatibility with Keycloak
 
 To maintain backwards compatibility, newer KC versions >24 should be configured
-to exclude the issuer fromthe authentication response from the system-modeller
+to exclude the issuer from the authentication response from the system-modeller
 client. This can be changed by enabling the "Exclude Issuer From Authentication
 Response" option for the client `system-modeller`.
 
