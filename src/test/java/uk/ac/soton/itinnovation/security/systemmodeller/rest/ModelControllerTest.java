@@ -66,7 +66,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TestName;
 import org.junit.runner.RunWith;
-import org.keycloak.representations.idm.UserRepresentation;
+import uk.ac.soton.itinnovation.security.systemmodeller.auth.UserRepresentation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
