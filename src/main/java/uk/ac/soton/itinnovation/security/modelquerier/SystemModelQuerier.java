@@ -86,23 +86,23 @@ public class SystemModelQuerier extends AModelQuerier {
 
 		String sparql = "SELECT DISTINCT ?m ?domain ?validatedDomainVersion ?label ?desc (STR(?v) AS ?valid) ?rcm " +
 		"(STR(?risksVal) AS ?risksValid) (STR(?val) AS ?validating) (STR(?cR) AS ?calculatingRisk) ?r WHERE {\n" +
-		"	GRAPH <" + model.getGraph("system") + "> {\n" +
-		"	BIND (<" + model.getGraph("system") + "> AS ?m)" +
-		"	OPTIONAL { ?m a owl:Ontology }\n" +
-		"	OPTIONAL { ?m core:domainGraph ?domain }\n" +
-		"	OPTIONAL { ?m rdfs:label ?label }\n" +
-		"	OPTIONAL { ?m rdfs:comment ?desc }\n" +
-		"	OPTIONAL { ?m core:isValid ?v }\n" +
-		"	OPTIONAL { ?m core:risksValid ?risksVal }\n" +
-		"	OPTIONAL { ?m core:isValidating ?val }\n" +
-		"	OPTIONAL { ?m core:isCalculatingRisk ?cR }\n" +
-		"	OPTIONAL { ?m core:riskCalculationMode ?rcm }\n" +
-		"	}\n" +
-		"	GRAPH <" + model.getGraph("system-inf") + "> {\n" +
-		"	BIND (<" + model.getGraph("system") + "> AS ?m)" +
-		"	OPTIONAL { ?m core:hasRisk ?r }\n" +
-		"	OPTIONAL { ?system core:domainVersion ?validatedDomainVersion }\n" +
-		"	}\n" +
+		"    GRAPH <" + model.getGraph("system") + "> {\n" +
+		"    BIND (<" + model.getGraph("system") + "> AS ?m)" +
+		"    OPTIONAL { ?m a owl:Ontology }\n" +
+		"    OPTIONAL { ?m core:domainGraph ?domain }\n" +
+		"    OPTIONAL { ?m rdfs:label ?label }\n" +
+		"    OPTIONAL { ?m rdfs:comment ?desc }\n" +
+		"    OPTIONAL { ?m core:isValid ?v }\n" +
+		"    OPTIONAL { ?m core:risksValid ?risksVal }\n" +
+		"    OPTIONAL { ?m core:isValidating ?val }\n" +
+		"    OPTIONAL { ?m core:isCalculatingRisk ?cR }\n" +
+		"    OPTIONAL { ?m core:riskCalculationMode ?rcm }\n" +
+		"    }\n" +
+		"    GRAPH <" + model.getGraph("system-inf") + "> {\n" +
+		"    BIND (<" + model.getGraph("system") + "> AS ?m)" +
+		"    OPTIONAL { ?m core:hasRisk ?r }\n" +
+		"    OPTIONAL { ?system core:domainVersion ?validatedDomainVersion }\n" +
+		"    }\n" +
 		"}";
 
 		List<Map<String, String>> result = store.translateSelectResult(store.querySelect(sparql,
@@ -269,6 +269,70 @@ public class SystemModelQuerier extends AModelQuerier {
 	}
 
 	/**
+	 * Get the type of a system model asset
+	 *
+	 * @param store the store to query
+	 * @param assetURI the URI of the asset
+	 * @return the URI of the type of the asset or null if it doesn't exist
+	 */
+	public String getSystemAssetType(AStoreWrapper store, String assetURI) {
+
+		String sparql = String.format("SELECT ?type WHERE {\n" +
+				"    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" +
+				"    GRAPH <%s> {\n" +
+				"        ?type rdfs:subClassOf* core:Asset .\n" +
+				"    }\n" +
+				"    ?a a ?type .\n" +
+				"} LIMIT 1", model.getGraph("domain"));
+
+		List<Map<String, String>> rows = store.translateSelectResult(store.querySelect(sparql,
+			model.getGraph("core"),
+			model.getGraph("domain"),
+			model.getGraph("system"),
+			model.getGraph("system-inf")
+		));
+		return rows.isEmpty() ? null : rows.get(0).get("type");
+	}
+
+	/**
+	 * Get the system model assets that are linked to an asset by a relation of a given type.
+	 * Both asserted and inferred relations are considered.
+	 * The assets are not fully populated: only the URI and label are set.
+	 *
+	 * @param store the store to query
+	 * @param assetURI the URI of the asset
+	 * @param relationURI the URI of the relation type (domain object property)
+	 * @param assetIsFrom true if the asset is the source of the relation (the related assets are its targets),
+	 *        false if the asset is the target of the relation (the related assets are its sources)
+	 * @return the related assets (empty if there are none)
+	 */
+	public List<Asset> getRelatedSystemAssets(AStoreWrapper store, String assetURI, String relationURI, boolean assetIsFrom) {
+
+		String sparql = "SELECT DISTINCT ?other ?label WHERE {\n" +
+				"    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" +
+				"    BIND(<" + SparqlHelper.escapeURI(relationURI) + "> AS ?rel) .\n" +
+				(assetIsFrom ? "    ?a ?rel ?other .\n" : "    ?other ?rel ?a .\n") +
+				"    OPTIONAL { ?other rdfs:label ?label }\n" +
+				"}";
+
+		List<Map<String, String>> rows = store.translateSelectResult(store.querySelect(sparql,
+			model.getGraph("core"),
+			model.getGraph("domain"),
+			model.getGraph("system"),
+			model.getGraph("system-inf")
+		));
+
+		List<Asset> assets = new ArrayList<>();
+		for (Map<String, String> row : rows) {
+			Asset asset = new Asset();
+			asset.setUri(row.get("other"));
+			asset.setLabel(row.get("label"));
+			assets.add(asset);
+		}
+		return assets;
+	}
+
+	/**
 	 * Get a system model asset
 	 *
 	 * @param store the store to query
@@ -310,27 +374,27 @@ public class SystemModelQuerier extends AModelQuerier {
 		// ----- Get base asset information -----
 		
 		String sparql = String.format("SELECT * WHERE {\r\n" + 
-				(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
-				"	GRAPH <%s> {\r\n" + 
-				" 		?type rdfs:subClassOf* core:Asset .\r\n" + 
+				(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+				"    GRAPH <%s> {\r\n" + 
+				"        ?type rdfs:subClassOf* core:Asset .\r\n" + 
 				"       OPTIONAL {?type core:isVisible ?vis}" + 
-				"	}\r\n" + 
-				"	?a a ?type .\r\n" + 
-				(assetId != null ? "	?a core:hasID \"" + SparqlHelper.escapeLiteral(assetId) + "\" .\n" : "") +
-				"	?a core:hasID ?aid .\r\n" + 
-				" 	OPTIONAL {?a rdfs:label ?label}\r\n" + 
-				"	OPTIONAL {?a core:minCardinality ?min}\r\n" + 
-				"	OPTIONAL {?a core:maxCardinality ?max}\r\n" + 
-				"	OPTIONAL {\n" +
-				"		GRAPH <%s> {\n" +
-				"			?a core:population ?apop .\n" +
-				"		}\n" +
-				"	}\n" +
-				"	OPTIONAL {\n" +
-				"		GRAPH <%s> {\n" +
-				"			?a core:population ?dpop .\n" +
-				"		}\n" +
-				"	}\n" +
+				"    }\r\n" + 
+				"    ?a a ?type .\r\n" + 
+				(assetId != null ? "    ?a core:hasID \"" + SparqlHelper.escapeLiteral(assetId) + "\" .\n" : "") +
+				"    ?a core:hasID ?aid .\r\n" + 
+				"    OPTIONAL {?a rdfs:label ?label}\r\n" + 
+				"    OPTIONAL {?a core:minCardinality ?min}\r\n" + 
+				"    OPTIONAL {?a core:maxCardinality ?max}\r\n" + 
+				"    OPTIONAL {\n" +
+				"        GRAPH <%s> {\n" +
+				"            ?a core:population ?apop .\n" +
+				"        }\n" +
+				"    }\n" +
+				"    OPTIONAL {\n" +
+				"        GRAPH <%s> {\n" +
+				"            ?a core:population ?dpop .\n" +
+				"        }\n" +
+				"    }\n" +
 				"}", model.getGraph("domain"), model.getGraph("system"), model.getGraph("system-inf"));
 
 		List<Map<String, String>> rows = store.translateSelectResult(store.querySelect(sparql,
@@ -378,8 +442,8 @@ public class SystemModelQuerier extends AModelQuerier {
 		if (getInferredAssets) {
 		
 			sparql = String.format("SELECT * WHERE {\r\n" + 
-					(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
-					"	GRAPH <%s> {\r\n" + 
+					(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+					"    GRAPH <%s> {\r\n" + 
 					"        ?ia core:displayedAtAsset ?a \r\n" + 
 					"    }\r\n" + 
 					"}", model.getGraph("system-inf"));
@@ -402,8 +466,8 @@ public class SystemModelQuerier extends AModelQuerier {
 		// ----- Get if asset asserted and visible -----
 		
 		sparql = String.format("SELECT * WHERE {\r\n" + 
-				(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
-				"	GRAPH <%s> {\r\n" + 
+				(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+				"    GRAPH <%s> {\r\n" + 
 				"        ?a core:createdByPattern ?createdBy\r\n" + 
 				"    }\r\n" + 
 				"}", model.getGraph("system-inf"));
@@ -427,8 +491,8 @@ public class SystemModelQuerier extends AModelQuerier {
 		if (getAssetPosition) {
 		
 			sparql = String.format("SELECT * WHERE {\r\n" + 
-					(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
-					"	GRAPH <%s> {\r\n" + 
+					(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+					"    GRAPH <%s> {\r\n" + 
 					"        ?a core:positionX ?x .\r\n" + 
 					"        ?a core:positionY ?y .\r\n" + 
 					"    }\r\n" + 
@@ -454,8 +518,8 @@ public class SystemModelQuerier extends AModelQuerier {
 		if (misbehaviourSets != null) {
 		
 			sparql = String.format("SELECT * WHERE {\r\n" + 
-					(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
-					"	GRAPH <%s> {\r\n" + 
+					(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+					"    GRAPH <%s> {\r\n" + 
 					"        ?ms core:locatedAt ?a .\r\n" + 
 					"        ?ms a core:MisbehaviourSet .\r\n" + 
 					"    }\r\n" + 
@@ -482,7 +546,7 @@ public class SystemModelQuerier extends AModelQuerier {
 		if (trustworthinessAttributeSets != null) {
 
 			sparql = String.format("SELECT * WHERE {\r\n" + 
-					(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+					(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
 					"    GRAPH <%s> {\r\n" + 
 					"        ?twas a core:TrustworthinessAttributeSet .\r\n" + 
 					"        ?twas core:locatedAt ?a .\r\n" + 
@@ -510,7 +574,7 @@ public class SystemModelQuerier extends AModelQuerier {
 		if (controlSets != null) {
 		
 			sparql = String.format("SELECT * WHERE {\r\n" + 
-					(assetURI != null ? "	BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
+					(assetURI != null ? "    BIND(<" + SparqlHelper.escapeURI(assetURI) + "> AS ?a) .\n" : "") +
 					"    GRAPH <%s> {\r\n" + 
 					"        ?cs core:locatedAt ?a .\r\n" + 
 					"        ?cs a core:ControlSet .\r\n" + 
@@ -665,44 +729,44 @@ public class SystemModelQuerier extends AModelQuerier {
 			
 		sparql = //String.format("SELECT ?from ?type ?to ?supertype ?label ?immutableB ?hiddenB ?scard ?tcard ?g WHERE {\r\n" + 
 				String.format("SELECT * WHERE {\r\n" + 
-				(fromURI != null ? "	BIND(<" + SparqlHelper.escapeURI(fromURI) + "> AS ?from)\n" : "") +
-				(toURI != null ? "	BIND(<" + SparqlHelper.escapeURI(toURI) + "> AS ?to)\n" : "") +
+				(fromURI != null ? "    BIND(<" + SparqlHelper.escapeURI(fromURI) + "> AS ?from)\n" : "") +
+				(toURI != null ? "    BIND(<" + SparqlHelper.escapeURI(toURI) + "> AS ?to)\n" : "") +
 				"    ?fromClass rdfs:subClassOf* core:Asset .\r\n" + 
 				"    ?toClass rdfs:subClassOf* core:Asset .\r\n" + 
 				"    ?from a ?fromClass .\r\n" + 
 				"    ?to a ?toClass .\r\n" + 
 				"    ?from ?type ?to .\r\n" + 
 				"    GRAPH ?g {\r\n" + 
-				"		?from ?type ?to .\r\n" + 
-				"	}\r\n" + 
+				"        ?from ?type ?to .\r\n" + 
+				"    }\r\n" + 
 				"    GRAPH <%s> {\r\n" + 
-				"		?type a owl:ObjectProperty\r\n" + 
-				"	}\r\n" + 
+				"        ?type a owl:ObjectProperty\r\n" + 
+				"    }\r\n" + 
 				"    ?type rdfs:subPropertyOf* ?supertype .\r\n" + 
-				"	OPTIONAL { ?type core:hidden ?hiddenB }\r\n" + 
-				"	OPTIONAL { ?type core:immutable ?immutableB }\r\n" + 
-				(type != null ? "	FILTER(?type=<" + SparqlHelper.escapeURI(type) + ">)\n" : "") +
+				"    OPTIONAL { ?type core:hidden ?hiddenB }\r\n" + 
+				"    OPTIONAL { ?type core:immutable ?immutableB }\r\n" + 
+				(type != null ? "    FILTER(?type=<" + SparqlHelper.escapeURI(type) + ">)\n" : "") +
 				"    OPTIONAL {?type rdfs:label ?label}\r\n" + 
 				"    OPTIONAL {\r\n" + 
-				"		?cc a core:CardinalityConstraint .\r\n" +
-				"		?cc core:linksTo ?to .\r\n" + 
-				"		?cc core:linksFrom ?from .\r\n" + 
-				"		?cc core:linkType ?type .\r\n" + 
-				"		OPTIONAL {\r\n" +
-				"			GRAPH <%s> {\r\n" +
-				"				?cc core:sourceCardinality ?scarda .\r\n" + 
-				"				?cc core:targetCardinality ?tcarda .\r\n" + 
-				"			}\r\n" + 
-				"		}\r\n" +
-				"		OPTIONAL {\r\n" +
-				"			GRAPH <%s> {\r\n" +
-				"				?cc core:sourceCardinality ?scardi .\r\n" + 
-				"				?cc core:targetCardinality ?tcardi .\r\n" + 
-				"			}\r\n" + 
-				"		}\r\n" +
-				//"		BIND(IF(BOUND(?scardi), ?scardi, ?scarda) AS ?scard) .\r\n" +
-				//"		BIND(IF(BOUND(?tcardi), ?tcardi, ?tcarda) AS ?tcard) .\r\n" +
-				"	}\r\n" + 
+				"        ?cc a core:CardinalityConstraint .\r\n" +
+				"        ?cc core:linksTo ?to .\r\n" + 
+				"        ?cc core:linksFrom ?from .\r\n" + 
+				"        ?cc core:linkType ?type .\r\n" + 
+				"        OPTIONAL {\r\n" +
+				"            GRAPH <%s> {\r\n" +
+				"                ?cc core:sourceCardinality ?scarda .\r\n" + 
+				"                ?cc core:targetCardinality ?tcarda .\r\n" + 
+				"            }\r\n" + 
+				"        }\r\n" +
+				"        OPTIONAL {\r\n" +
+				"            GRAPH <%s> {\r\n" +
+				"                ?cc core:sourceCardinality ?scardi .\r\n" + 
+				"                ?cc core:targetCardinality ?tcardi .\r\n" + 
+				"            }\r\n" + 
+				"        }\r\n" +
+				//"      BIND(IF(BOUND(?scardi), ?scardi, ?scarda) AS ?scard) .\r\n" +
+				//"      BIND(IF(BOUND(?tcardi), ?tcardi, ?tcarda) AS ?tcard) .\r\n" +
+				"    }\r\n" + 
 				"}", model.getGraph("domain"), model.getGraph("system"), model.getGraph("system-inf"));
 		rows = store.translateSelectResult(store.querySelect(sparql,
 				model.getGraph("domain"),

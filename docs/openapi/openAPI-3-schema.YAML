@@ -166,6 +166,38 @@ paths:
             '*/*':
               schema:
                 type: string
+  /models/{modelId}/misbehaviours/impact/bulk:
+    put:
+      tags:
+      - threat-controller
+      description: "Update the impact level of several misbehaviours in a single request\
+        \ (generic\n bulk variant of updateMisbehaviourImpact, to avoid one HTTP round-trip\
+        \ per\n misbehaviour). Each MisbehaviourSet in the body identifies its own\
+        \ target."
+      operationId: updateMisbehaviourImpactBulk
+      parameters:
+      - name: modelId
+        in: path
+        description: Webkey of the model
+        required: true
+        schema:
+          type: string
+      requestBody:
+        description: list of MisbehaviourSet objects in the request body
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/MisbehaviourSet'
+        required: true
+      responses:
+        "200":
+          description: completed
+          content:
+            '*/*':
+              schema:
+                type: string
   /models/{modelId}/authz:
     get:
       tags:
@@ -212,6 +244,31 @@ paths:
               schema:
                 type: string
   /models/{modelId}/assets/{assetId}/type:
+    get:
+      tags:
+      - asset-controller
+      description: Get the type of a given asset
+      operationId: getAssetType
+      parameters:
+      - name: modelId
+        in: path
+        description: Webkey of the model
+        required: true
+        schema:
+          type: string
+      - name: assetId
+        in: path
+        description: ID of the asset
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: an asset object with only its URI and type set
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Asset'
     put:
       tags:
       - asset-controller
@@ -301,6 +358,43 @@ paths:
       responses:
         "200":
           description: updated TWAS
+          content:
+            '*/*':
+              schema:
+                type: string
+  /models/{modelId}/assets/{assetId}/twas/bulk:
+    put:
+      tags:
+      - asset-controller
+      description: "Update several TWAS on an asset in a single request (generic bulk\
+        \ variant of\n updateTwasForAsset, to avoid one HTTP round-trip per attribute)."
+      operationId: updateTwasForAssetBulk
+      parameters:
+      - name: modelId
+        in: path
+        description: Webkey of the model
+        required: true
+        schema:
+          type: string
+      - name: assetId
+        in: path
+        description: ID of the asset
+        required: true
+        schema:
+          type: string
+      requestBody:
+        description: list of Trustworthiness Attribute Set objects in the request
+          body
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/TrustworthinessAttributeSet'
+        required: true
+      responses:
+        "200":
+          description: completed
           content:
             '*/*':
               schema:
@@ -2646,6 +2740,82 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/DeleteAssetResponse'
+  /models/{modelId}/assets/{assetId}/related:
+    get:
+      tags:
+      - asset-controller
+      description: Get the assets that are linked to a given asset by a relation of
+        a given type.
+      operationId: getRelatedAssets
+      parameters:
+      - name: modelId
+        in: path
+        description: Webkey of the model
+        required: true
+        schema:
+          type: string
+      - name: assetId
+        in: path
+        description: ID of the asset
+        required: true
+        schema:
+          type: string
+      - name: relation
+        in: query
+        description: "local name of the relation type in the domain model, e.g. \"\
+          hasParameters\""
+        required: true
+        schema:
+          type: string
+      - name: endpoint
+        in: query
+        description: "\"to\" if the related assets are the targets of the relation\
+          \ (the given asset is its source),\n                 \"from\" if the related\
+          \ assets are the sources of the relation (the given asset is its target)"
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "the related assets (possibly none or several). The assets\
+            \ are not fully populated: only the URI and label are set (the ID is derived\
+            \ from the URI)"
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Asset'
+  /models/{modelId}/assets/{assetId}/misbehaviours:
+    get:
+      tags:
+      - asset-controller
+      description: "Get misbehaviour sets for a given asset. Unlike the misbehaviour\
+        \ sets of the full asset\n (see {@link uk.ac.soton.itinnovation.security.systemmodeller.rest.AssetController#getAssetInModel\
+        \ #getAssetInModel}), these do not include their causes and effects."
+      operationId: getAssetMisbehaviourSets
+      parameters:
+      - name: modelId
+        in: path
+        description: Webkey of the model
+        required: true
+        schema:
+          type: string
+      - name: assetId
+        in: path
+        description: ID of the asset
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: A map of the misbehaviour sets
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/MisbehaviourSet'
   /models/{modelId}/assets/{assetId}/controlsets:
     get:
       tags:
@@ -2913,7 +3083,7 @@ paths:
     get:
       tags:
       - json-error-controller
-      operationId: error_1
+      operationId: error_4
       responses:
         "200":
           description: OK
@@ -2924,7 +3094,7 @@ paths:
     put:
       tags:
       - json-error-controller
-      operationId: error_4
+      operationId: error
       responses:
         "200":
           description: OK
@@ -2935,7 +3105,7 @@ paths:
     post:
       tags:
       - json-error-controller
-      operationId: error_6
+      operationId: error_2
       responses:
         "200":
           description: OK
@@ -2946,7 +3116,7 @@ paths:
     delete:
       tags:
       - json-error-controller
-      operationId: error
+      operationId: error_5
       responses:
         "200":
           description: OK
@@ -2957,7 +3127,7 @@ paths:
     options:
       tags:
       - json-error-controller
-      operationId: error_5
+      operationId: error_3
       responses:
         "200":
           description: OK
@@ -2968,7 +3138,7 @@ paths:
     head:
       tags:
       - json-error-controller
-      operationId: error_2
+      operationId: error_6
       responses:
         "200":
           description: OK
@@ -2979,7 +3149,7 @@ paths:
     patch:
       tags:
       - json-error-controller
-      operationId: error_3
+      operationId: error_1
       responses:
         "200":
           description: OK
@@ -3914,6 +4084,8 @@ components:
           type: string
         proposed:
           type: boolean
+        defaultLevel:
+          type: string
         coverageLevel:
           type: string
         minOf:
@@ -4169,6 +4341,8 @@ components:
         trustworthinessAttribute:
           type: string
         locatedAt:
+          type: string
+        defaultLevel:
           type: string
         assertedLevel:
           type: string

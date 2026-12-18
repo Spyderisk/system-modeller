@@ -11,17 +11,26 @@
 # ssm-dev
 #
 
-FROM gradle:6.3.0-jdk8 AS ssm-dev
-# gradle:6.3.0-jdk8 builds on adoptopenjdk:8-jdk-hotspot which builds on ubuntu:18.04
-#TODO: use smaller image with specific versions of tools
-#TODO: remove gradle from image now that we are using gradle wrapper
+FROM eclipse-temurin:8-jdk-jammy AS ssm-dev
+# Java 8 JDK on Ubuntu 22.04.
+# Gradle is provided by the project's Gradle wrapper.
 
 # LABELs are added to the image metadata
 LABEL org.opencontainers.image.vendor="IT Innovation Centre"
 LABEL org.opencontainers.image.title="Spyderisk System Modeller development image"
 
-# Need gradle v6, java v8, python3 and python3-lxml (needed for jacoco2cobertura), killall (from psmisc)
-RUN apt-get update && apt-get -y install python3 python3-lxml psmisc
+# Build tools: Python, lxml, killall, unzip and Git
+# Use alternative Ubuntu mirror and HTTPS to improve download reliability
+# Retry temporary failures and fail if package indexes cannot be retrieved
+RUN sed -i \
+        -e 's|http://archive.ubuntu.com/ubuntu|https://mirrors.edge.kernel.org/ubuntu|g' \
+        -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
+        /etc/apt/sources.list \
+    && apt-get -o Acquire::Retries=5 \
+               -o APT::Update::Error-Mode=any update \
+    && apt-get -o Acquire::Retries=5 -y install \
+        python3 python3-lxml psmisc unzip git \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /code
 

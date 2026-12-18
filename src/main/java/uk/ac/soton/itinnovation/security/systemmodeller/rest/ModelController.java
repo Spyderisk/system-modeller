@@ -77,7 +77,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -181,7 +180,7 @@ public class ModelController {
 	private static final String RECOMMENDATIONS = "Recommendations";
 	private static final String STARTING = "starting";
 
-	//Regex for fixing security vulnnerability
+	//Regex for fixing security vulnerability
 	private static final String PARAM_REGEX = "[\n\r]";
 
 	private String encodeValue(String value) throws UnsupportedEncodingException {
@@ -971,7 +970,6 @@ public class ModelController {
 	 * @return an OK response
 	 */
 	@RequestMapping(value = "/models/{modelid}", method = RequestMethod.DELETE)
-	@ResponseBody
 	public ResponseEntity<String> deleteModel(@PathVariable String modelid) {
 
 		logger.info("Called REST method to DELETE model {}", modelid);
@@ -1162,7 +1160,6 @@ public class ModelController {
 	 * @throws org.apache.tomcat.util.http.fileupload.impl.SizeLimitExceededException
 	 */
 	@RequestMapping(value = "/models/import", method = RequestMethod.POST)
-	@ResponseBody
 	public ResponseEntity<Set<Object>> importModel(@RequestParam("file") MultipartFile file, @RequestParam("asserted") boolean asserted,
 										 @RequestParam("overwrite") boolean overwrite,
 										 @RequestParam(value = "newName", required = false) String newName,
